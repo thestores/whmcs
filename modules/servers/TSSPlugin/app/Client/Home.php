@@ -25,6 +25,7 @@ class Home
     use Parts\DocumentSigningActions;
     use Parts\PciActions;
     use Parts\LeiActions;
+    use Parts\MarkCertificateActions;
     use Parts\GatewayRenewalActions;
     use Parts\SmimeActions;
     use Parts\AisActions;
@@ -69,6 +70,10 @@ class Home
             if(\TSSPlugin\App\Libs\ProductLines\LeiService::isLeiWhmcsProduct($service->packageid))
             {
                 return $this->indexLeiHTML($input, $vars);
+            }
+            if(\TSSPlugin\App\Libs\ProductLines\MarkCertificateService::isMarkCertificateWhmcsProduct($service->packageid))
+            {
+                return $this->indexMarkCertificateHTML($input, $vars);
             }
 
             if(AisHelpers::isAisWhmcsProduct($service->packageid))

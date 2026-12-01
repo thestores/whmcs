@@ -10,6 +10,7 @@ use TSSPlugin\App\Libs\ProductLines\CodeSigningService;
 use TSSPlugin\App\Libs\ProductLines\DocumentSigningService;
 use TSSPlugin\App\Libs\ProductLines\LeiService;
 use TSSPlugin\App\Libs\ProductLines\PciService;
+use TSSPlugin\App\Libs\ProductLines\MarkCertificateService;
 use TSSPlugin\App\Libs\ProductLines\SmimeService;
 use TSSPlugin\App\Models\AcmeSubscription;
 use TSSPlugin\App\Models\AisSubscription;
@@ -91,6 +92,13 @@ trait CertificateLifecycle
 
             case self::CATEGORY_LEI:
                 if(!LeiService::cancel($serviceId, $reason))
+                {
+                    return false;
+                }
+                break;
+
+            case self::CATEGORY_MC:
+                if(!MarkCertificateService::cancel($serviceId, $reason))
                 {
                     return false;
                 }

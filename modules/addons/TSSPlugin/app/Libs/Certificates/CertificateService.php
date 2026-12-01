@@ -13,6 +13,7 @@ use TSSPlugin\App\Libs\ProductLines\CodeSigningService;
 use TSSPlugin\App\Libs\ProductLines\DocumentSigningService;
 use TSSPlugin\App\Libs\ProductLines\LeiService;
 use TSSPlugin\App\Libs\ProductLines\PciService;
+use TSSPlugin\App\Libs\ProductLines\MarkCertificateService;
 use TSSPlugin\App\Libs\ProductLines\SmimeService;
 use TSSPlugin\App\Libs\Subscriptions\AcmeHelpers;
 use TSSPlugin\App\Libs\Subscriptions\AisHelpers;
@@ -49,6 +50,7 @@ class CertificateService
     const CATEGORY_PCI        = PciService::CATEGORY;
 
     const CATEGORY_LEI        = LeiService::CATEGORY;
+    const CATEGORY_MC         = MarkCertificateService::CATEGORY;
 
     /**
      * Gateway client for the service's vendor and product category
@@ -100,6 +102,10 @@ class CertificateService
         if(LeiService::isLeiWhmcsProduct($packageId))
         {
             return self::CATEGORY_LEI;
+        }
+        if(MarkCertificateService::isMarkCertificateWhmcsProduct($packageId))
+        {
+            return self::CATEGORY_MC;
         }
 
         return self::CATEGORY_TLS;
