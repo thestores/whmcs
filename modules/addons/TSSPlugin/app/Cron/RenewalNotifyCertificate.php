@@ -109,8 +109,9 @@ class RenewalNotifyCertificate extends Command
 
         foreach($certificatesQuery->get() as $srv)
         {
-            // subscriptions have their own renewal (SubscriptionRenewals)
-            if(\TSSPlugin\App\Libs\Subscriptions\SubscriptionBilling::isSubscriptionProduct($srv->packageid))
+            // subscriptions have their own renewal (SubscriptionRenewals; CodeGuard: CodeGuardRenewals)
+            if(\TSSPlugin\App\Libs\Subscriptions\SubscriptionBilling::isSubscriptionProduct($srv->packageid)
+                || \TSSPlugin\App\Libs\ProductLines\CodeGuardService::isCodeGuardWhmcsProduct($srv->packageid))
             {
                 continue;
             }
@@ -212,7 +213,7 @@ class RenewalNotifyCertificate extends Command
             }
         }
 
-        // subscriptions (ACME and Plan + Automate): renewal invoices, unpaid renewals, auto-renewal turned off
+        // subscriptions (ACME, Plan + Automate and CodeGuard): renewal invoices, unpaid renewals, auto-renewal turned off
         $io->progressFinish();
         try
         {
