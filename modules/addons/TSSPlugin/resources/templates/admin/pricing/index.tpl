@@ -10,6 +10,9 @@
     {if $markupNote}
         <div class="tss-note">{$markupNote} <a href="{url page='markups'}">{t key='markup_edit'}</a></div>
     {/if}
+    {foreach $vatNotes as $vatNote}
+        <div class="tss-note">{$vatNote}</div>
+    {/foreach}
     {if $showHelp}<div class="tss-note">{t key='grid_help'}</div>{/if}
 </span>
 
