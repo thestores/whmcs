@@ -1,6 +1,7 @@
 <?php
 
 $_LANG['token'] = 'Token';
+$_LANG['generalError'] = 'Něco se pokazilo. Kontaktujte prosím podporu.';
 
 $_LANG['product_title_awaiting_configuration'] = 'Váš certifikát %s je připraven k nastavení';
 $_LANG['serverCA']['home']['awaiting_configuration']['order_number'] = 'Číslo objednávky';
@@ -1034,6 +1035,7 @@ $_LANG['clientText']['noValidationMethod'] = 'Pro :domain: chybí metoda ověře
 $_LANG['clientText']['sanRemoveLimit'] = 'Odebrat lze jen další domény zakoupené za posledních :days: dní, které certifikát zatím nepoužívá, a jen pokud od jejich nákupu nebyl znovu vystaven (nyní lze odebrat: :count:).';
 $_LANG['clientText']['sanTooManySingle'] = 'Tento certifikát zahrnuje další doménová jména: :paid:; zadáno bylo: :submitted:.';
 $_LANG['clientText']['orderCompletedElsewhere'] = 'Údaje tohoto certifikátu již byly odeslány pomocí jeho tokenu (například pluginem hostingového panelu). Obnovte stránku a sledujte objednávku.';
+$_LANG['clientText']['orderUnconfirmed'] = 'Vaše objednávka byla odeslána, ale certifikační autorita ji včas nepotvrdila. Možná byla zadána: ověřujeme to a tuto stránku aktualizujeme. Neobjednávejte prosím znovu - pokud se do hodiny nic nezmění, kontaktujte podporu.';
 $_LANG['clientText']['sanUpgradeNotEnrolled'] = 'Další domény lze přidat po odeslání údajů certifikátu.';
 $_LANG['clientText']['sanTooManyWildcard'] = 'Tento certifikát zahrnuje další wildcard jména: :paid:; zadáno bylo: :submitted:.';
 $_LANG['clientText']['contactDetails'] = 'Kontaktní údaje';

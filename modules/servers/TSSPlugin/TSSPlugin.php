@@ -107,6 +107,11 @@ function TSSPlugin_CancelOrder($params) {
     return (new Actions())->CancelOrder($params);
 }
 
+function TSSPlugin_ClearUnconfirmedOrder($params) {
+    if(($recordOnly = TSSPlugin_recordOnlyGuard('ClearUnconfirmedOrder', $params)) !== null) return $recordOnly;
+    return (new Actions())->ClearUnconfirmedOrder($params);
+}
+
 function TSSPlugin_DownloadAuthFile($params) {
     if(($recordOnly = TSSPlugin_recordOnlyGuard('DownloadAuthFile', $params)) !== null) return $recordOnly;
     return (new Actions())->DownloadAuthFile($params);

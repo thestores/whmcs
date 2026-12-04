@@ -4,6 +4,8 @@ namespace TSSPlugin\App\Libs\Gateway\Endpoints;
 
 use TSSPlugin\App\Libs\Gateway\AwaitingConfigurationException;
 use TSSPlugin\App\Libs\Gateway\GatewayException;
+use TSSPlugin\App\Libs\Certificates\UnconfirmedOrder;
+use TSSPlugin\App\Libs\Certificates\UnconfirmedOrderException;
 use TSSPlugin\App\Libs\Support\ClientText;
 use TSSPlugin\App\Libs\Support\Edition;
 use TSSPlugin\App\Libs\Billing\FinancePolicy;
@@ -121,7 +123,37 @@ trait Transport
         return ['truncated' => true, 'preview' => mb_strcut(is_string($value) ? $value : (string)$json, 0, $limit)];
     }
 
+    /**
+     * A request to the gateway. An order request (UnconfirmedOrder::isCreate) for a known service is refused while an
+     * earlier one of that service is unconfirmed, and one that ends without an answer marks the service (M-30): the
+     * client gets UnconfirmedOrderException instead of an error that invites a second order.
+     */
     protected function call($uri, $postData = [], $customMethod = false, $multilineResponse = false)
+    {
+        $method    = $customMethod !== false ? strtoupper((string)$customMethod) : (!empty($postData) ? 'POST' : 'GET');
+        $serviceId = UnconfirmedOrder::isCreate($method, (string)$uri) ? (int)($this->serviceHint ?: $this->orderService) : 0;
+        if($serviceId <= 0)
+        {
+            return $this->send($uri, $postData, $customMethod, $multilineResponse);
+        }
+        UnconfirmedOrder::guard($serviceId);
+        try
+        {
+            return $this->send($uri, $postData, $customMethod, $multilineResponse);
+        }
+        catch(GatewayException $e)
+        {
+            if(!UnconfirmedOrder::isNoAnswer($e))
+            {
+                throw $e;
+            }
+            UnconfirmedOrder::record($serviceId, (string)$this->type, $this->isSandbox(), (string)$uri, (array)$postData);
+
+            throw new UnconfirmedOrderException(UnconfirmedOrder::clientMessage(), $e->getHttpCode(), $e->getGatewayCode(), $e->getGatewayMessage(), $e);
+        }
+    }
+
+    protected function send($uri, $postData = [], $customMethod = false, $multilineResponse = false)
     {
 
         global $CONFIG;

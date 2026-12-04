@@ -48,6 +48,12 @@ class AdminServicesTabFields
     public function run($params)
     {
         $fields = $this->fields($params);
+        // an order request without answer blocks new orders of this service (M-30)
+        $unconfirmed = \TSSPlugin\App\Libs\Certificates\UnconfirmedOrder::adminLine((int)$params['serviceid']);
+        if($unconfirmed !== '' && is_array($fields))
+        {
+            $fields = [AdminText::get('unconfirmed_order', 'Unconfirmed Order') => '<span class="text-danger">' . htmlspecialchars($unconfirmed) . '</span>'] + $fields;
+        }
         $vendor = \TSSPlugin\App\Libs\Gateway\CrossVendor::vendorOfService((int)$params['serviceid']);
         if(!is_array($fields) || $vendor === \TSSPlugin\App\Libs\Support\Edition::primaryVendor())
         {

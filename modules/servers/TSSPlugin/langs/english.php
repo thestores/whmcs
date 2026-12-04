@@ -1,6 +1,7 @@
 <?php
 
 $_LANG['token'] = 'Token';
+$_LANG['generalError'] = 'Something has gone wrong. Please contact support.';
 
 $_LANG['product_title_awaiting_configuration']                            = 'Your %s certificate is ready for set up';
 $_LANG['serverCA']['home']['awaiting_configuration']['order_number']      = 'Order Number';
@@ -1034,6 +1035,7 @@ $_LANG['clientText']['noValidationMethod'] = 'No validation method for :domain:'
 $_LANG['clientText']['sanRemoveLimit'] = 'You can only remove additional domains bought within the last :days: days that the certificate does not use yet and only if it has not been reissued since they were bought (:count: can be removed now).';
 $_LANG['clientText']['sanTooManySingle'] = 'This certificate includes :paid: additional domain name(s); :submitted: were submitted.';
 $_LANG['clientText']['orderCompletedElsewhere'] = 'The details of this certificate were already submitted with its token (for example by a hosting panel plugin). Reload the page to follow the order.';
+$_LANG['clientText']['orderUnconfirmed'] = 'Your order was sent, but the certificate authority did not confirm it in time. It may have been placed: we are checking and will update this page. Please do not order again - if nothing changes within an hour, contact support.';
 $_LANG['clientText']['sanUpgradeNotEnrolled'] = 'Additional domains can be added after the certificate details are submitted.';
 $_LANG['clientText']['sanTooManyWildcard'] = 'This certificate includes :paid: additional wildcard name(s); :submitted: were submitted.';
 $_LANG['clientText']['contactDetails'] = 'Contact Details';
