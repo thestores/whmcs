@@ -4,11 +4,13 @@ namespace TSSPlugin\App\Libs\Setup;
 
 use TSSPlugin\App\Kernel\Lang;
 use TSSPlugin\App\Kernel\Page;
+use TSSPlugin\App\Libs\Support\CronLauncher;
 use TSSPlugin\App\Libs\Support\Edition;
 use TSSPlugin\App\Migration\Choice;
 use TSSPlugin\App\Migration\Credentials;
 use TSSPlugin\App\Migration\Detector;
 use TSSPlugin\App\Migration\Engine;
+use TSSPlugin\App\Migration\LegacyBlock;
 use TSSPlugin\App\Migration\Store;
 use WHMCS\Database\Capsule;
 
@@ -134,6 +136,30 @@ class MigrationScreen
         $blocks[] = ['kind' => 'later', 'next' => $next];
 
         return $blocks;
+    }
+
+    /**
+     * The cron note of a completed run. The module's jobs normally need no cron line of their own: the WHMCS cron
+     * starts them (CronLauncher). One line (RunAll, every job) is asked for only where it cannot (exec blocked,
+     * Windows) or where the WHMCS cron runs too rarely. The legacy cron line: harmless once every service has moved
+     * (LegacyBlock::retired() stops it), still needed while services stay on the legacy module.
+     *
+     * @return array tone (ok | warn), title, own, ownLine, legacy, legacyLines
+     */
+    protected function cronNote(string $source, array $legacyLines, string $module): array
+    {
+        $mode     = CronLauncher::status()['mode'];
+        $needLine = in_array($mode, ['blocked', 'whmcs_rare'], true);
+        $retired  = isset(LegacyBlock::retired()[$source]);
+
+        return [
+            'tone'        => $needLine ? 'warn' : 'ok',
+            'title'       => $this->t($needLine ? 'cron_todo' : 'cron_ok_title'),
+            'own'         => $this->t($needLine ? 'cron_own_line' : 'cron_own_whmcs'),
+            'ownLine'     => $needLine ? '*/5 * * * * php -q {WHMCS}/modules/addons/' . $module . '/cron/cron.php RunAll' : '',
+            'legacy'      => $legacyLines ? $this->t($retired ? 'cron_legacy_retired' : 'cron_legacy_kept') : '',
+            'legacyLines' => implode("\n", $legacyLines),
+        ];
     }
 
     /* ---- one legacy module ---- */
@@ -295,8 +321,7 @@ class MigrationScreen
             'verify'       => null,
             'exceptions'   => [],
             'exceptionsTitle' => '',
-            'cronRemove'   => '',
-            'cronAdd'      => '',
+            'cron'         => null,
             'deactivated'  => '',
             'autoRollback' => !empty($summary['auto_rollback']) ? $this->t('auto_rollback', ['reason' => (string)$summary['auto_rollback']['reason']]) : '',
             'errorReport'  => !empty($summary['auto_rollback']) || $run['status'] === Store::RUN_FAILED,
@@ -330,12 +355,9 @@ class MigrationScreen
                 ];
             }
         }
-        if(!empty($summary['cron_lines']) && $run['status'] === Store::RUN_COMPLETED)
+        if($run['status'] === Store::RUN_COMPLETED)
         {
-            $block['cronRemove'] = implode("\n", (array)$summary['cron_lines']);
-            $block['cronAdd']    = implode("\n", array_map(function($job) use ($module) {
-                return '*/5 * * * * php -q {WHMCS}/modules/addons/' . $module . '/cron/cron.php ' . $job;
-            }, ['ProductPricingUpdate', 'SSLCertificates', 'RenewalNotifyCertificate', 'ReSyncProducts', 'SSLAutoInstall']));
+            $block['cron'] = $this->cronNote((string)$run['source'], (array)($summary['cron_lines'] ?? []), $module);
         }
         if(!empty($summary['legacy_deactivated']) && !$undone)
         {
