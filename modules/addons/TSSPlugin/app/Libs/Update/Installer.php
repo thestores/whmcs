@@ -2,6 +2,7 @@
 
 namespace TSSPlugin\App\Libs\Update;
 
+use TSSPlugin\App\Libs\Support\DbLock;
 use TSSPlugin\App\Libs\Support\Edition;
 use TSSPlugin\App\Libs\Support\GeneralSettings;
 use WHMCS\Database\Capsule;
@@ -50,6 +51,13 @@ class Installer
 
     /** Step 1 */
     public static function prepare()
+    {
+        return self::locked(function() {
+            return self::doPrepare();
+        });
+    }
+
+    protected static function doPrepare()
     {
         @set_time_limit(0);
         list($state, $manifest) = self::release();
@@ -182,10 +190,11 @@ class Installer
      */
     protected static function modes()
     {
+        // never writable for everybody: a world-writable install (0777) gets group write at most, as Workdir does
         $dir = @fileperms(Workdir::addonDir());
-        $dir = $dir !== false ? ($dir & 0777) | 0700 : 0755;
+        $dir = $dir !== false ? ($dir & 0775) | 0700 : 0755;
 
-        return [$dir, $dir & 0666];
+        return [$dir, $dir & 0664];
     }
 
     /** Creates a folder and its missing parents with exactly $mode (umask does not apply) */
@@ -230,6 +239,13 @@ class Installer
 
     /** Step 2 */
     public static function backup()
+    {
+        return self::locked(function() {
+            return self::doBackup();
+        });
+    }
+
+    protected static function doBackup()
     {
         @set_time_limit(0);
         self::release();
@@ -279,6 +295,13 @@ class Installer
 
     /** Step 3 */
     public static function install($adminId = 0)
+    {
+        return self::locked(function() use ($adminId) {
+            return self::doInstall($adminId);
+        });
+    }
+
+    protected static function doInstall($adminId)
     {
         @set_time_limit(0);
         @ignore_user_abort(true);
@@ -388,12 +411,12 @@ class Installer
         $from = State::installedVersion();
         // every class used after the swap is loaded now: the autoloader would otherwise read the NEW files into
         // this process, which still runs the old ones
-        foreach([Health::class, State::class, Workdir::class, Edition::class, GeneralSettings::class] as $class)
+        foreach([Health::class, State::class, Workdir::class, Edition::class, GeneralSettings::class, DbLock::class] as $class)
         {
             class_exists($class, true);
         }
 
-        Swap::lock();
+        // update.lock is held by the step (locked())
         $crons = null;
         try
         {
@@ -402,7 +425,22 @@ class Installer
             self::log(ucfirst($kind) . ' ' . $from . ' -> ' . $toVersion . ' started. If the site breaks, run: php ' . Workdir::path('recover.php'), $adminId);
 
             Swap::forward($from, $toVersion);
+            if(!$rollbackSafe)
+            {
+                Swap::keepNewFiles($from, $toVersion);
+            }
             $health = Health::upgradeAndCheck($toVersion, $from);
+            if(empty($health['ok']) && !self::canUndo($health, (bool)$rollbackSafe))
+            {
+                Swap::commit($from, $toVersion);
+                State::merge(['rollbackSafe' => (bool)$rollbackSafe, 'installedAt' => time()]);
+                $message = ucfirst($kind) . ' to ' . $toVersion . ' was not confirmed: ' . $health['error'] . '. The new files stay in place, because '
+                    . (!empty($health['running']) ? 'the previous version must not run while the database changes' : 'the previous version does not work with the changed database')
+                    . '. ' . (!empty($health['running']) ? 'Wait until it has finished, then open' : 'Fix the cause, then open') . ' the module once in the admin area: WHMCS runs the database upgrade again if it is not complete.';
+                self::log($message, $adminId);
+                State::history(['kind' => $kind, 'from' => $from, 'to' => $toVersion, 'result' => 'not confirmed', 'error' => $health['error'], 'admin' => $adminId]);
+                throw new \RuntimeException($message);
+            }
             if(empty($health['ok']))
             {
                 Swap::rollBack($from, $toVersion, (string)$health['error']);
@@ -418,7 +456,6 @@ class Installer
         finally
         {
             Swap::resumeCrons($crons);
-            Swap::unlock();
         }
 
         Workdir::removeTree(Workdir::path('download'));
@@ -430,6 +467,15 @@ class Installer
             'custommessage' => '<p>' . htmlspecialchars(Edition::name() . ' was updated from ' . $from . ' to ' . $toVersion . '.') . '</p>']);
 
         return ['from' => $from, 'to' => $toVersion];
+    }
+
+    /**
+     * Whether a failed update may put the previous files back: not while the new version still changes the database, and
+     * not once it began to when the previous version can not work with the result
+     */
+    public static function canUndo(array $health, bool $rollbackSafe): bool
+    {
+        return empty($health['running']) && ($rollbackSafe || empty($health['started']));
     }
 
     /** The newest backup of a version, if any */
@@ -461,6 +507,13 @@ class Installer
      * are safe for older code (release.json "rollback_safe").
      */
     public static function rollback($adminId = 0)
+    {
+        return self::locked(function() use ($adminId) {
+            return self::doRollback($adminId);
+        });
+    }
+
+    protected static function doRollback($adminId)
     {
         @set_time_limit(0);
         @ignore_user_abort(true);
@@ -519,6 +572,23 @@ class Installer
         $zip->close();
 
         return self::swapTo($target, $adminId, 'rollback', true);
+    }
+
+    /**
+     * Every step holds update.lock from start to end: a second administrator, a second tab or the command-line update
+     * can not unpack into new/ or empty it while another step uses it (they get "Another update is running")
+     */
+    protected static function locked(callable $step)
+    {
+        Swap::lock();
+        try
+        {
+            return $step();
+        }
+        finally
+        {
+            Swap::unlock();
+        }
     }
 
     protected static function log($message, $adminId)

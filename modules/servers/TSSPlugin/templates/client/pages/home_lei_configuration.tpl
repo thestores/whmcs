@@ -279,7 +279,7 @@
             tssLeiFound = data.results || [];
             box.html('');
             if (!tssLeiFound.length) {
-                box.html($('<p class="tss-note tss-note--plain"></p>').text('{$text->t('leiSearchNone')|escape:'javascript'}'));
+                box.html($('<p class="tss-note tss-note--plain"></p>').html('{$text->t('leiSearchNone')|escape:'javascript'}'));
                 return;
             }
             var list = $('<div class="list-group" style="margin-top:10px;"></div>');
@@ -289,11 +289,11 @@
                 var meta = [r.registration_number, r.jurisdiction, [r.address.address_line_1, r.address.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
                 item.append('<br>').append($('<small></small>').text(meta));
                 if (r.lei) {
-                    item.append('<br>').append($('<small class="text-warning"></small>').text('{$text->t('leiSearchHasLei')|escape:'javascript'}'.replace('%s', r.lei + (r.lei_status ? ' (' + r.lei_status + ')' : ''))));
+                    item.append('<br>').append($('<small class="text-warning"></small>').text($.alertText('{$text->t('leiSearchHasLei')|escape:'javascript'}').replace('%s', r.lei + (r.lei_status ? ' (' + r.lei_status + ')' : ''))));
                     {if $leiTransfer}
                     if (['RETIRED', 'ANNULLED', 'DUPLICATE', 'MERGED', 'TRANSFERRED'].indexOf(String(r.lei_status || '').toUpperCase()) === -1
                         && {$leiIssuerLous|json_encode}.indexOf(String(r.managing_lou || '').toUpperCase()) === -1) {
-                        item.append('<br>').append($('<span role="button" tabindex="0" class="tss-btn" style="margin-top:6px;"></span>').attr('data-tss-lei-transfer', r.lei).text('{$text->t('leiSearchTransfer')|escape:'javascript'}'));
+                        item.append('<br>').append($('<span role="button" tabindex="0" class="tss-btn" style="margin-top:6px;"></span>').attr('data-tss-lei-transfer', r.lei).html('{$text->t('leiSearchTransfer')|escape:'javascript'}'));
                     }
                     {/if}
                 }
@@ -302,7 +302,7 @@
             box.append(list);
         }, function (message) {
             btn.prop('disabled', false);
-            box.html($('<div class="alert alert-danger" role="alert"></div>').html(message));
+            box.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText(message)));
         });
     });
     $(document).on('click', '[data-tss-lei-pick]', function () {
@@ -347,16 +347,16 @@
         data.push({ldelim}name: 'token', value: '{$csrfToken}'{rdelim});
 
         function fail(message) {
-            alerts.html($('<div class="alert alert-danger" role="alert"></div>').html(message));
+            alerts.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText(message)));
             btn.prop('disabled', false);
             label.text(text);
             window.scrollTo(0, alerts.offset().top - 90);
         }
 
         btn.prop('disabled', true);
-        label.text('{$text->t('smimeOrdering')|escape:'javascript'}');
+        label.html('{$text->t('smimeOrdering')|escape:'javascript'}');
         tssLeiPost(data, function (payload) {
-            alerts.html($('<div class="alert alert-success" role="alert"></div>').text(payload.message || '{$text->t('leiOrderedSuccessfully')|escape:'javascript'}'));
+            alerts.html($('<div class="alert alert-success" role="alert"></div>').text($.alertText(payload.message || '{$text->t('leiOrderedSuccessfully')|escape:'javascript'}')));
             window.setTimeout(function () {
                 window.location.href = 'clientarea.php?action=productdetails&id={$serviceid}';
             }, 1200);

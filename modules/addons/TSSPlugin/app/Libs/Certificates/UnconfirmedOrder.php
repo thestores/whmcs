@@ -28,8 +28,18 @@ class UnconfirmedOrder
 {
     const NAME = 'unconfirmedOrder';
 
-    /** POST requests that buy something: /certificates/{category}[/incomplete], /pci, /lei */
-    const CREATE_URI = '~^/(certificates/[a-z0-9-]+(/incomplete)?|pci|lei)$~';
+    /**
+     * Requests that buy something: [method, path pattern, kind]. "order" places a new order, which the status sync can
+     * look for; "change" buys on an order that exists already (more SANs, a LEI renewal, another CodeGuard plan): only
+     * the vendor panel tells whether it went through, so its mark is never removed on its own.
+     */
+    const BUYING = [
+        ['POST', '~^/certificates/[a-z0-9-]+(/incomplete)?$~', 'order'],
+        ['POST', '~^/(pci|lei|code-guard)$~', 'order'],
+        ['POST', '~^/certificates/[a-z0-9-]+/\d+/add-san$~', 'change'],
+        ['POST', '~^/lei/\d+/renew$~', 'change'],
+        ['PUT', '~^/code-guard/\d+/product$~', 'change'],
+    ];
 
     /** seconds after which an order that was not found is taken as not placed */
     const WAIT = 1800;
@@ -47,9 +57,50 @@ class UnconfirmedOrder
     const MAX_DETAILS = 10;
 
     /** the request buys something */
+    /**
+     * What a new order's accepted answer lacks: '' when it names its item ID (items[0].id, which every product saves as
+     * its order) and, for an invite order (/incomplete), the token that completes it. Purchases on an existing order
+     * ("change") answer in their own way and are not checked.
+     *
+     * @param mixed $answer the decoded answer
+     */
+    public static function missingInAnswer(string $method, string $uri, $answer): string
+    {
+        if(self::kindOf($method, $uri) !== 'order')
+        {
+            return '';
+        }
+        $item = is_array($answer) && isset($answer['items'][0]) && is_array($answer['items'][0]) ? $answer['items'][0] : [];
+        if((int)($item['id'] ?? 0) <= 0)
+        {
+            return "the order's item ID";
+        }
+        if(preg_match('~/incomplete$~', (string)strtok($uri, '?')) && trim((string)($item['token'] ?? '')) === '')
+        {
+            return "the order's token";
+        }
+
+        return '';
+    }
+
     public static function isCreate(string $method, string $uri): bool
     {
-        return strtoupper($method) === 'POST' && preg_match(self::CREATE_URI, (string)strtok($uri, '?')) === 1;
+        return self::kindOf($method, $uri) !== null;
+    }
+
+    /** @return string|null "order" / "change" (BUYING), null for a request that buys nothing */
+    public static function kindOf(string $method, string $uri): ?string
+    {
+        $path = (string)strtok($uri, '?');
+        foreach(self::BUYING as list($verb, $pattern, $kind))
+        {
+            if(strtoupper($method) === $verb && preg_match($pattern, $path) === 1)
+            {
+                return $kind;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -90,14 +141,17 @@ class UnconfirmedOrder
         return ['id' => (int)$row->id, 'serviceid' => $serviceId, 'at' => strtotime((string)$row->created_at) ?: time()] + $data + ['found' => []];
     }
 
-    /** remembers an order request that got no answer */
-    public static function record(int $serviceId, string $vendor, bool $sandbox, string $uri, array $payload): void
+    /**
+     * Remembers an order request that got no answer, or whose answer did not name the order ($why says so)
+     */
+    public static function record(int $serviceId, string $vendor, bool $sandbox, string $uri, array $payload, string $method = 'POST', string $why = ''): void
     {
         if($serviceId <= 0)
         {
             return;
         }
-        $path = (string)strtok($uri, '?');
+        $path   = (string)strtok($uri, '?');
+        $change = self::kindOf($method, $path) === 'change';
         preg_match('~^/certificates/([a-z0-9-]+)~', $path, $m);
         $data = [
             'vendor'   => strtolower($vendor),
@@ -105,9 +159,12 @@ class UnconfirmedOrder
             'uri'      => $path,
             'category' => $m[1] ?? ltrim($path, '/'),
             'payload'  => $payload,
-            // the order of this request gets a higher item ID than every order already linked
-            'floor'    => ($known = self::knownIds()) ? max(array_keys($known)) : 0,
+            // the order of this request gets a higher item ID than every order of this vendor and category already linked;
+            // the sandbox numbers on its own, far below the live orders an install may hold: no floor there
+            'floor'    => $sandbox ? 0 : self::floorOf($vendor, $m[1] ?? ltrim($path, '/')),
             'found'    => [],
+            // a purchase on an existing order: no new order to look for, the administrator checks it
+            'manual'   => $change,
         ];
         Request::where('serviceid', $serviceId)->where('name', self::NAME)->delete();
         Request::insert([
@@ -117,7 +174,10 @@ class UnconfirmedOrder
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
-        self::event($serviceId, 'error', '[Order] The order request got no answer from the vendor. The order may have been placed: no new order is sent for this service until the status sync finds it (up to ' . (int)(self::WAIT / 60) . ' minutes) or an administrator clears the unconfirmed order.');
+        $what = $why !== '' ? $why : 'got no answer from the vendor';
+        self::event($serviceId, 'error', $change
+            ? '[Order] The purchase request ' . $path . ' ' . $what . '. It may have gone through: check the order in the vendor panel, then clear the unconfirmed order. No new order is sent for this service until then.'
+            : '[Order] The order request ' . $what . '. The order may have been placed: no new order is sent for this service until the status sync finds it (up to ' . (int)(self::WAIT / 60) . ' minutes) or an administrator clears the unconfirmed order.');
     }
 
     /** refuses a new order request while the previous one is unconfirmed */
@@ -197,13 +257,18 @@ class UnconfirmedOrder
         {
             return 'nothing to check';
         }
+        if(!empty($pending['manual']))
+        {
+            return 'a purchase on an existing order, left to the administrator';
+        }
         $api = $apiFor((string)$pending['vendor'], (string)$pending['category']);
         if($api->isSandbox() !== (bool)$pending['sandbox'])
         {
             return 'the vendor mode changed (sandbox / live), not checked';
         }
 
-        $matches = self::findMatches($api, $pending);
+        $cut     = false;
+        $matches = self::findMatches($api, $pending, $cut);
         if(count($matches) === 1)
         {
             return self::adopt($serviceId, $pending, $matches[0]);
@@ -219,7 +284,8 @@ class UnconfirmedOrder
 
             return 'several matches: ' . implode(', ', $ids);
         }
-        if(time() - (int)$pending['at'] >= self::WAIT)
+        // only when every candidate was read: a busy account may hold the order beyond the MAX_DETAILS read this run
+        if(time() - (int)$pending['at'] >= self::WAIT && !$cut)
         {
             self::clear($serviceId, 'No order was found for the unconfirmed order request within ' . (int)(self::WAIT / 60) . ' minutes: it was not placed, a new order may be sent.');
 
@@ -230,7 +296,8 @@ class UnconfirmedOrder
     }
 
     /** orders of the vendor's recent changes that fit the request and no service holds */
-    public static function findMatches(SSLTrustCenterApi $api, array $pending): array
+    /** @param bool $cut set to true when candidates were left unread (MAX_DETAILS) */
+    public static function findMatches(SSLTrustCenterApi $api, array $pending, bool &$cut = false): array
     {
         $at       = (int)$pending['at'];
         $updates  = (array)$api->ordersUpdate($at - self::BEFORE);
@@ -247,6 +314,7 @@ class UnconfirmedOrder
             }
             if($read++ >= self::MAX_DETAILS)
             {
+                $cut = true;
                 break;
             }
             $details = (array)$api->getCertificateDetails($category, $id);
@@ -297,6 +365,24 @@ class UnconfirmedOrder
         return strtolower(trim((string)$name));
     }
 
+    /**
+     * The highest item ID of this vendor's orders of the category linked to this module's services. Each vendor numbers
+     * its items on its own, and GoGetSSL's subscriptions (ACME, AIS) are linked by numbers of another, higher series: a
+     * higher ID that is not of this kind would put every new order below the floor, and the order would never be found.
+     */
+    protected static function floorOf(string $vendor, string $category): int
+    {
+        return (int)Capsule::table('tblsslorders')
+            ->join('tblhosting', 'tblhosting.id', '=', 'tblsslorders.serviceid')
+            ->join('tblproducts', 'tblproducts.id', '=', 'tblhosting.packageid')
+            ->where('tblproducts.servertype', 'TSSPlugin')
+            ->whereRaw('UPPER(tblproducts.configoption1) = ?', [strtoupper($vendor)])
+            // a product saved without a category is a TLS product
+            ->whereIn('tblproducts.configoption9', $category === 'tls' ? ['tls', ''] : [$category])
+            ->where('tblsslorders.remoteid', '!=', '')
+            ->max(Capsule::raw('CAST(tblsslorders.remoteid AS UNSIGNED)'));
+    }
+
     /** item IDs already linked to a service */
     public static function knownIds(): array
     {
@@ -330,11 +416,49 @@ class UnconfirmedOrder
             return 'found ' . $itemId . ', left to the administrator';
         }
 
+        // a service that ended meanwhile (its cancel found no order to cancel), or one an administrator linked to another
+        // order: the found order is not linked, the administrator decides (cancel it in the vendor panel, or link it)
+        $serviceStatus = (string)Capsule::table('tblhosting')->where('id', $serviceId)->value('domainstatus');
+        $linked        = trim((string)Capsule::table('tblsslorders')->where('serviceid', $serviceId)->value('remoteid'));
+        // a renewal on the same service replaces the order it renews
+        $renews        = (string)(((array)$pending['payload'])['renewal']['prior_certificate_id'] ?? '');
+        if($linked !== '' && $linked === $renews)
+        {
+            $linked = '';
+        }
+        if(!in_array($serviceStatus, ['Active', 'Suspended'], true) || ($linked !== '' && $linked !== (string)$itemId))
+        {
+            if((array)$pending['found'] != [$itemId])
+            {
+                self::saveFound($pending, [$itemId]);
+                self::event($serviceId, 'error', '[Order] The unconfirmed order request was placed: item ID ' . $itemId . ', but '
+                    . ($linked !== '' && $linked !== (string)$itemId ? 'the service holds item ID ' . $linked . ' now' : 'the service is ' . ($serviceStatus ?: 'gone'))
+                    . '. Cancel the order in the vendor panel or link it, then clear the unconfirmed order.');
+            }
+
+            return 'found ' . $itemId . ', service ' . ($serviceStatus ?: 'gone') . ', left to the administrator';
+        }
+
         $details = (array)$match['details'];
         $payload = (array)$pending['payload'];
         $status  = (string)($details['order']['status'] ?? '');
         $renewal = !empty($payload['renewal']);
-        Capsule::table('tblsslorders')->where('serviceid', $serviceId)->update(['remoteid' => (string)$itemId]);
+        if($renewal)
+        {
+            // WHMCS holds this renewal as failed: repeated, it would order again. The order it renews is on this service, or
+            // on another one of the same client and product when the renewal has a service of its own
+            $own     = Capsule::table('tblhosting')->where('id', $serviceId)->first(['userid', 'packageid']);
+            $renewed = (int)Capsule::table('tblsslorders')->join('tblhosting', 'tblhosting.id', '=', 'tblsslorders.serviceid')
+                ->where('tblhosting.userid', $own->userid)->where('tblhosting.packageid', $own->packageid)
+                ->where('tblsslorders.remoteid', $renews)->value('tblsslorders.serviceid');
+            \TSSPlugin\App\Libs\Billing\RenewalGuard::remember($renewed ?: $serviceId, $serviceId);
+        }
+        // linked like a submitted configuration: the status sync follows it from now on (it reads only submitted orders)
+        Capsule::table('tblsslorders')->where('serviceid', $serviceId)->update([
+            'remoteid'       => (string)$itemId,
+            'status'         => 'Configuration Submitted',
+            'completiondate' => date('Y-m-d H:i:s'),
+        ]);
         if(($domain = self::domainOf($payload)) !== '')
         {
             Capsule::table('tblhosting')->where('id', $serviceId)->update(['domain' => $domain]);

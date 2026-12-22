@@ -252,6 +252,7 @@ $_LANG['renew_exists']                                                          
 $_LANG['renew_not_recurring'] = 'This service is billed once and cannot be renewed here. Please place a new order.';
 $_LANG['sslConfigOrderFailedCancel'] = 'The subscription could not be cancelled at the vendor. Please try again or contact support.';
 $_LANG['requestInProgress'] = 'Another request for this service is being processed. Please wait a moment and try again.';
+$_LANG['noPermissionForAction'] = 'Your user account may not do this for this service. Ask the owner of the account for the permission.';
 $_LANG['invalidValidationMethod'] = 'The selected validation method is not available for this certificate.';
 $_LANG['renew_invoice_generated']                                                                                                = 'The invoice for renewal has been generated successfully.';
 $_LANG['Click here to view the invoice']                                                                                         = 'Click here to view the invoice';
@@ -1025,6 +1026,7 @@ $_LANG['serverCA']['home']['acmeDomainsAdded'] = 'Domains added successfully.';
 $_LANG['serverCA']['home']['anErrorOccurred'] = 'An error occurred.';
 $_LANG['serverCA']['home']['codeGuardNoDashboardLink'] = 'No dashboard link was returned.';
 $_LANG['clientText']['certificateNotAvailable'] = 'The certificate is not available: the service has been cancelled or terminated.';
+$_LANG['clientText']['cancelByRequest'] = 'This service is cancelled with a cancellation request. Please send one from the page of the service.';
 $_LANG['clientText']['reissueAfterIssue'] = 'The certificate can be reissued once it has been issued';
 $_LANG['clientText']['noFileValidation'] = 'The order does not use file (HTTP/HTTPS) validation';
 $_LANG['clientText']['notIssuedYet'] = 'The certificate has not been issued yet';

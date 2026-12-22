@@ -30,7 +30,7 @@ class InvoiceRenew {
      */
     public function getOrCreateInvoice($serviceId, $type = \TSSPlugin\App\Libs\Billing\RenewalPolicy::CERTIFICATE)
     {
-        $lock = 'tss_renewal_invoice_' . (int)$serviceId;
+        $lock = \TSSPlugin\App\Libs\Support\DbLock::name('tss_renewal_invoice_' . (int)$serviceId);
         $row  = Capsule::select('SELECT GET_LOCK(?, 10) AS l', [$lock]);
         if(empty($row) || (int)$row[0]->l !== 1)
         {

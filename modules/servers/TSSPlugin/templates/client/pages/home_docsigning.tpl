@@ -3,23 +3,23 @@
 
     <div id="tss-ds-alerts">
         {if $flashSuccess}
-            <div class="alert alert-success" role="alert">{$flashSuccess}</div>
+            <div class="alert alert-success" role="alert">{$flashSuccess nofilter}</div>
         {/if}
         {if $flashError}
-            <div class="alert alert-danger" role="alert">{$flashError|escape}</div>
+            <div class="alert alert-danger" role="alert">{$flashError|escape:'html':'UTF-8':false}</div>
         {/if}
         {if $refreshError}
-            <div class="alert alert-warning" role="alert">{$text->t('smimeRefreshFailed')} {$refreshError|escape}</div>
+            <div class="alert alert-warning" role="alert">{$text->t('smimeRefreshFailed')} {$refreshError|escape:'html':'UTF-8':false}</div>
         {/if}
     </div>
 
-    <section class="tss-card tss-hero tss-hero--{$dsTone}">
+    <section class="tss-card tss-hero tss-hero--{$dsTone|escape}">
         <div class="tss-hero__head">
             <span class="tss-hero__icon">
                 <svg class="tss-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16"/></svg>
             </span>
             <div class="tss-hero__title">
-                <span class="tss-badge tss-badge--{$dsTone}">{$dsStatusText|escape}</span>
+                <span class="tss-badge tss-badge--{$dsTone|escape}">{$dsStatusText|escape:'html':'UTF-8':false}</span>
                 <h3>{$productName|escape}</h3>
                 {if $dsOrganization}
                     <p class="tss-hero__domain">
@@ -69,11 +69,11 @@
             </h4>
             <dl class="tss-dl">
                 <dt>{$text->t('dsOrganization')}</dt><dd>{if $dsOrganization}{$dsOrganization|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('dsDelivery')}</dt><dd>{if $dsDelivery}{$dsDelivery|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('dsDelivery')}</dt><dd>{if $dsDelivery}{$dsDelivery|escape:'html':'UTF-8':false}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
                 {if $dsTrackingUrl}<dt>{$text->t('csTracking')}</dt><dd><a href="{$dsTrackingUrl|escape}" target="_blank" rel="noopener">{$text->t('csTrackingOpen')}</a></dd>{/if}
-                <dt>{$text->t('validation_page', 'ValidFrom')}</dt><dd>{if $dsValidFrom}{$dsValidFrom}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('validation_page', 'ValidTill')}</dt><dd>{if $dsValidTill}{$dsValidTill}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('smimeOrderedAt')}</dt><dd>{if $dsOrderedAt}{$dsOrderedAt}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('validation_page', 'ValidFrom')}</dt><dd>{if $dsValidFrom}{$dsValidFrom|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('validation_page', 'ValidTill')}</dt><dd>{if $dsValidTill}{$dsValidTill|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('smimeOrderedAt')}</dt><dd>{if $dsOrderedAt}{$dsOrderedAt|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
                 <dt>{$text->t('validation_page', 'StoreAPIOrder')}</dt><dd class="tss-mono">{$dsItemId|escape}</dd>
                 <dt>{$text->t('validation_page', 'VendorOrderID')}</dt><dd class="tss-mono">{if $dsVendorOrderId}{$dsVendorOrderId|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
             </dl>
@@ -85,9 +85,9 @@
                 {$text->t('validation_page', 'cardBilling')}
             </h4>
             <dl class="tss-dl">
-                <dt>{$text->t('validation_page', 'RegistrationDate')}</dt><dd>{if $billing.registration}{$billing.registration}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('smimeNextDue')}</dt><dd>{if $billing.nextDue}{$billing.nextDue}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('validation_page', 'ReccuringAmount')}</dt><dd>{$billing.amount}</dd>
+                <dt>{$text->t('validation_page', 'RegistrationDate')}</dt><dd>{if $billing.registration}{$billing.registration|escape:'html':'UTF-8':false}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('smimeNextDue')}</dt><dd>{if $billing.nextDue}{$billing.nextDue|escape:'html':'UTF-8':false}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('validation_page', 'ReccuringAmount')}</dt><dd>{$billing.amount|escape:'html':'UTF-8':false}</dd>
                 <dt>{$text->t('validation_page', 'BillingCycle')}</dt><dd>{$billing.cycle|escape}</dd>
             </dl>
         </section>
@@ -174,13 +174,13 @@
                 payload = {ldelim}result: 'error'{rdelim};
             }
             if (payload.result === 'error') {
-                alerts.html($('<div class="alert alert-danger" role="alert"></div>').html(payload.error || '{$text->t('smimeErrorOccurred')|escape:'javascript'}'));
+                alerts.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText(payload.error || '{$text->t('smimeErrorOccurred')|escape:'javascript'}')));
                 btn.prop('disabled', false);
                 return;
             }
             window.location.reload();
         }).fail(function () {
-            alerts.html($('<div class="alert alert-danger" role="alert"></div>').text('{$text->t('smimeErrorOccurred')|escape:'javascript'}'));
+            alerts.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText('{$text->t('smimeErrorOccurred')|escape:'javascript'}')));
             btn.prop('disabled', false);
         });
     });

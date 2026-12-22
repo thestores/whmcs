@@ -13,13 +13,13 @@
     {else}{assign var=aisTone value='wait'}{/if}
 
     {* ---------- Hero: subscription state, the way in, and the actions ---------- *}
-    <section class="tss-card tss-hero tss-hero--{$aisTone}">
+    <section class="tss-card tss-hero tss-hero--{$aisTone|escape}">
         <div class="tss-hero__head">
             <span class="tss-hero__icon">
                 <svg class="tss-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
             </span>
             <div class="tss-hero__title">
-                <span class="tss-badge tss-badge--{$aisTone}">{$aisStatus|capitalize|escape}</span>
+                <span class="tss-badge tss-badge--{$aisTone|escape}">{$aisStatus|capitalize|escape}</span>
                 <h3>{$productName|escape}</h3>
                 {if $subscription && $subscription->autoinstall_status && $aisInstallMethod != 'acme'}
                     <p class="tss-hero__domain">{$text->t('aisAutoinstallStatus')}: {$subscription->autoinstall_status|capitalize|escape}</p>
@@ -55,12 +55,17 @@
                             </button>
                         {/if}
                         {if !$endsAtPeriodEnd}
-                            <button id="ais-cancel-subscription" type="button" class="tss-btn tss-btn--danger">{$text->t('aisCancelSubscription')}</button>
+                            {* only with the WHMCS cancellation request (setting): a link to it, nothing when WHMCS takes none *}
+                            {if !$cancelButton.byRequest}
+                                <button id="ais-cancel-subscription" type="button" class="tss-btn tss-btn--danger">{$text->t('aisCancelSubscription')}</button>
+                            {elseif $cancelButton.url !== ''}
+                                <a class="tss-btn tss-btn--danger" href="{$cancelButton.url|escape}">{$text->t('aisCancelSubscription')}</a>
+                            {/if}
                         {/if}
                     {/if}
                 {/if}
             </div>
-            {if $endsAtPeriodEnd}<p class="tss-note" id="ais-ends-note">{$endsAtPeriodEndNote}</p>{/if}
+            {if $endsAtPeriodEnd}<p class="tss-note" id="ais-ends-note">{$endsAtPeriodEndNote nofilter}</p>{/if}
             {if $renewalUnpaid}<p class="tss-note" id="ais-renewal-unpaid">{$text->t('subscriptionRenewalUnpaid')}</p>{/if}
         </div>
     </section>
@@ -191,7 +196,7 @@
         });
 
         $('body').on('click', '#ais-switch-method', function () {
-            if (!window.confirm('{$text->t('aisSwitchConfirm')|escape:'javascript'}')) {
+            if (!window.confirm($.alertText('{$text->t('aisSwitchConfirm')|escape:'javascript'}'))) {
                 return;
             }
             runAction('changeAisInstallMethod', {ldelim}install_method: $(this).data('method'){rdelim});

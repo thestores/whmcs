@@ -147,7 +147,7 @@ class AddonCertificates
         }
 
         // the payment and the admin's "Create" can arrive at the same moment: one certificate service per addon
-        $lock = 'tss_addon_' . $hostingAddonId;
+        $lock = \TSSPlugin\App\Libs\Support\DbLock::name('tss_addon_' . $hostingAddonId);
         if((int)(Capsule::selectOne('SELECT GET_LOCK(?, 10) AS l', [$lock])->l ?? 0) !== 1)
         {
             return 'The product addon is being set up already. Try again in a moment.';

@@ -3,23 +3,23 @@
 
     <div id="tss-pci-alerts">
         {if $flashSuccess}
-            <div class="alert alert-success" role="alert">{$flashSuccess}</div>
+            <div class="alert alert-success" role="alert">{$flashSuccess nofilter}</div>
         {/if}
         {if $flashError}
-            <div class="alert alert-danger" role="alert">{$flashError|escape}</div>
+            <div class="alert alert-danger" role="alert">{$flashError|escape:'html':'UTF-8':false}</div>
         {/if}
         {if $refreshError}
-            <div class="alert alert-warning" role="alert">{$text->t('smimeRefreshFailed')} {$refreshError|escape}</div>
+            <div class="alert alert-warning" role="alert">{$text->t('smimeRefreshFailed')} {$refreshError|escape:'html':'UTF-8':false}</div>
         {/if}
     </div>
 
-    <section class="tss-card tss-hero tss-hero--{$pciTone}">
+    <section class="tss-card tss-hero tss-hero--{$pciTone|escape}">
         <div class="tss-hero__head">
             <span class="tss-hero__icon">
                 <svg class="tss-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4M12 16h.01"/></svg>
             </span>
             <div class="tss-hero__title">
-                <span class="tss-badge tss-badge--{$pciTone}">{$pciStatusText|escape}</span>
+                <span class="tss-badge tss-badge--{$pciTone|escape}">{$pciStatusText|escape:'html':'UTF-8':false}</span>
                 <h3>{$productName|escape}</h3>
                 {if $pciOrganization}
                     <p class="tss-hero__domain">
@@ -84,8 +84,8 @@
             <dl class="tss-dl">
                 <dt>{$text->t('dsOrganization')}</dt><dd>{if $pciOrganization}{$pciOrganization|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
                 <dt>{$text->t('pciAdministrator')}</dt><dd>{if $pciAdministrator}{$pciAdministrator|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('pciPeriod')}</dt><dd>{if $pciValidFrom || $pciValidTill}{if $pciValidFrom}{$pciValidFrom}{else}-{/if} &ndash; {if $pciValidTill}{$pciValidTill}{else}-{/if}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('smimeOrderedAt')}</dt><dd>{if $pciOrderedAt}{$pciOrderedAt}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('pciPeriod')}</dt><dd>{if $pciValidFrom || $pciValidTill}{if $pciValidFrom}{$pciValidFrom|escape}{else}-{/if} &ndash; {if $pciValidTill}{$pciValidTill|escape}{else}-{/if}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('smimeOrderedAt')}</dt><dd>{if $pciOrderedAt}{$pciOrderedAt|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
                 <dt>{$text->t('validation_page', 'StoreAPIOrder')}</dt><dd class="tss-mono">{$pciItemId|escape}</dd>
                 <dt>{$text->t('validation_page', 'VendorOrderID')}</dt><dd class="tss-mono">{if $pciVendorOrderId}{$pciVendorOrderId|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
             </dl>
@@ -97,9 +97,9 @@
                 {$text->t('validation_page', 'cardBilling')}
             </h4>
             <dl class="tss-dl">
-                <dt>{$text->t('validation_page', 'RegistrationDate')}</dt><dd>{if $billing.registration}{$billing.registration}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('smimeNextDue')}</dt><dd>{if $billing.nextDue}{$billing.nextDue}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('validation_page', 'ReccuringAmount')}</dt><dd>{$billing.amount}</dd>
+                <dt>{$text->t('validation_page', 'RegistrationDate')}</dt><dd>{if $billing.registration}{$billing.registration|escape:'html':'UTF-8':false}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('smimeNextDue')}</dt><dd>{if $billing.nextDue}{$billing.nextDue|escape:'html':'UTF-8':false}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('validation_page', 'ReccuringAmount')}</dt><dd>{$billing.amount|escape:'html':'UTF-8':false}</dd>
                 <dt>{$text->t('validation_page', 'BillingCycle')}</dt><dd>{$billing.cycle|escape}</dd>
             </dl>
         </section>
@@ -123,13 +123,13 @@
     $(document).on('click', '#tss-pci-show', function () {
         var pass = $('#tss-pci-pass'), shown = pass.data('shown');
         pass.text(shown ? '••••••••' : pass.attr('data-secret')).data('shown', !shown);
-        $(this).text(shown ? '{$text->t('pciShow')|escape:'javascript'}' : '{$text->t('pciHide')|escape:'javascript'}');
+        $(this).html(shown ? '{$text->t('pciShow')|escape:'javascript'}' : '{$text->t('pciHide')|escape:'javascript'}');
     });
     $(document).on('click', '[data-tss-copy]', function () {
         var el = $($(this).attr('data-tss-copy')), btn = $(this), text = el.attr('data-secret') || el.text();
         var done = function () {
-            btn.text('{$text->t('pciCopied')|escape:'javascript'}');
-            window.setTimeout(function () { btn.text('{$text->t('pciCopy')|escape:'javascript'}'); }, 1500);
+            btn.html('{$text->t('pciCopied')|escape:'javascript'}');
+            window.setTimeout(function () { btn.html('{$text->t('pciCopy')|escape:'javascript'}'); }, 1500);
         };
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(text).then(done);
@@ -153,13 +153,13 @@
                 payload = {ldelim}result: 'error'{rdelim};
             }
             if (payload.result === 'error') {
-                alerts.html($('<div class="alert alert-danger" role="alert"></div>').html(payload.error || '{$text->t('smimeErrorOccurred')|escape:'javascript'}'));
+                alerts.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText(payload.error || '{$text->t('smimeErrorOccurred')|escape:'javascript'}')));
                 btn.prop('disabled', false);
                 return;
             }
             window.location.reload();
         }).fail(function () {
-            alerts.html($('<div class="alert alert-danger" role="alert"></div>').text('{$text->t('smimeErrorOccurred')|escape:'javascript'}'));
+            alerts.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText('{$text->t('smimeErrorOccurred')|escape:'javascript'}')));
             btn.prop('disabled', false);
         });
     });

@@ -60,6 +60,7 @@ trait AisActions
         // auto renewal stopped: the subscription ends with its period, a cancel is refused (GGS-3) - the end date is shown
         $vars['endsAtPeriodEnd']     = \TSSPlugin\App\Libs\Subscriptions\SubscriptionState::endsAtPeriodEnd($subscription);
         $vars['endsAtPeriodEndNote'] = $vars['endsAtPeriodEnd'] ? str_replace(':date:', \TSSPlugin\App\Libs\Subscriptions\SubscriptionState::periodEndText($subscription), Text::get('serverCA', 'home', 'acmeEndsAtPeriodEnd')) : '';
+        $vars['cancelButton']        = \TSSPlugin\App\Libs\Certificates\ClientCancellation::button((int)$serviceId);
         $vars['acmeKeysUsable']      = \TSSPlugin\App\Libs\Subscriptions\SubscriptionState::keysUsable($subscription);
         $vars['renewalUnpaid']       = \TSSPlugin\App\Libs\Subscriptions\SubscriptionState::renewalUnpaid($subscription);
 
@@ -180,6 +181,7 @@ trait AisActions
 
     public function refreshAisDetailsJSON($input, $vars = [])
     {
+        $this->requireCsrfToken();
         $serviceId = (int)$input['id'];
         AisHelpers::refreshAisDetails($serviceId);
 
@@ -212,6 +214,7 @@ trait AisActions
     public function cancelAisSubscriptionJSON($input, $vars = [])
     {
         $this->requireCsrfToken();
+        \TSSPlugin\App\Libs\Certificates\ClientCancellation::requireAtOnce();
         // one cancellation at a time: two at once would both credit the refund
         $this->requireServiceLock((int)$input['id']);
         $serviceId    = (int)$input['id'];

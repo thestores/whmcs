@@ -94,6 +94,8 @@
                                 {if $wizard}<input type="hidden" name="return" value="wizard">{/if}
                                 <button type="submit" class="mod-btn mod-btn--danger">{t key="{$m}.btn_rollback"}</button>
                             </form>
+                        {elseif $run.noRollback !== ''}
+                            <span class="tss-muted">{$run.noRollback}</span>
                         {/if}
                     {else}
                         <span class="tss-muted">{t key="{$m}.backups_deleted"}</span>

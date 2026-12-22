@@ -13,13 +13,13 @@
     {else}{assign var=acmeTone value='wait'}{/if}
 
     {* ---------- Hero: subscription state and what the client can do ---------- *}
-    <section class="tss-card tss-hero tss-hero--{$acmeTone}">
+    <section class="tss-card tss-hero tss-hero--{$acmeTone|escape}">
         <div class="tss-hero__head">
             <span class="tss-hero__icon">
                 <svg class="tss-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
             </span>
             <div class="tss-hero__title">
-                <span class="tss-badge tss-badge--{$acmeTone}">{$acmeStatus|capitalize|escape}</span>
+                <span class="tss-badge tss-badge--{$acmeTone|escape}">{$acmeStatus|capitalize|escape}</span>
                 <h3>{$productName|escape}</h3>
                 <p class="tss-hero__domain">
                     <svg class="tss-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
@@ -43,11 +43,16 @@
                         <button class="tss-btn acme-action" data-action="stopAutoRenewal">{$text->t('acmeStopAutoRenewal')}</button>
                     {/if}
                     {if !$endsAtPeriodEnd}
-                        <button class="tss-btn tss-btn--danger acme-action" data-action="cancelSubscription">{$text->t('acmeCancelSubscription')}</button>
+                        {* only with the WHMCS cancellation request (setting): a link to it, nothing when WHMCS takes none *}
+                        {if !$cancelButton.byRequest}
+                            <button class="tss-btn tss-btn--danger acme-action" data-action="cancelSubscription">{$text->t('acmeCancelSubscription')}</button>
+                        {elseif $cancelButton.url !== ''}
+                            <a class="tss-btn tss-btn--danger" href="{$cancelButton.url|escape}">{$text->t('acmeCancelSubscription')}</a>
+                        {/if}
                     {/if}
                 {/if}
             </div>
-            {if $endsAtPeriodEnd}<p class="tss-note" id="acme-ends-note">{$endsAtPeriodEndNote}</p>{/if}
+            {if $endsAtPeriodEnd}<p class="tss-note" id="acme-ends-note">{$endsAtPeriodEndNote nofilter}</p>{/if}
             {if $renewalUnpaid}<p class="tss-note" id="acme-renewal-unpaid">{$text->t('subscriptionRenewalUnpaid')}</p>{/if}
         </div>
     </section>
@@ -174,9 +179,14 @@
                             <button style="margin-bottom: 10px;" class="btn btn-default acme-action" data-action="stopAutoRenewal">{$text->t('acmeStopAutoRenewal')}</button>
                         {/if}
                         {if !$endsAtPeriodEnd}
-                            <button style="margin-bottom: 10px;" class="btn btn-danger acme-action" data-action="cancelSubscription">{$text->t('acmeCancelSubscription')}</button>
+                            {* only with the WHMCS cancellation request (setting): a link to it, nothing when WHMCS takes none *}
+                            {if !$cancelButton.byRequest}
+                                <button style="margin-bottom: 10px;" class="btn btn-danger acme-action" data-action="cancelSubscription">{$text->t('acmeCancelSubscription')}</button>
+                            {elseif $cancelButton.url !== ''}
+                                <a style="margin-bottom: 10px;" class="btn btn-danger" href="{$cancelButton.url|escape}">{$text->t('acmeCancelSubscription')}</a>
+                            {/if}
                         {else}
-                            <p>{$endsAtPeriodEndNote}</p>
+                            <p>{$endsAtPeriodEndNote nofilter}</p>
                         {/if}
                     {/if}
                 </td>
@@ -376,7 +386,7 @@
                 if (!isNaN(newWildcard) && newWildcard >= 0) { payload['new_sans_wildcard_count'] = newWildcard; }
                 runAction('upgradeConfigOptions', payload, {
                     onError: function (errorMessage) {
-                        $('#acmeUpgradeDomainsError').text(errorMessage).show();
+                        $('#acmeUpgradeDomainsError').text($.alertText(errorMessage)).show();
                     },
                     onSuccess: function () {
                         $('#acmeUpgradeDomainsError').hide().text('');
@@ -393,7 +403,7 @@
                     wildcard_domains: wildcardDomainsInput
                 }, {
                     onError: function (errorMessage) {
-                        $('#acmeAddDomainError').text(errorMessage).show();
+                        $('#acmeAddDomainError').text($.alertText(errorMessage)).show();
                     },
                     onSuccess: function () {
                         $('#acmeAddDomainError').hide().text('');

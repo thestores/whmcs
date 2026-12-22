@@ -140,7 +140,7 @@ trait Transport
         UnconfirmedOrder::guard($serviceId);
         try
         {
-            return $this->send($uri, $postData, $customMethod, $multilineResponse);
+            $answer = $this->send($uri, $postData, $customMethod, $multilineResponse);
         }
         catch(GatewayException $e)
         {
@@ -148,10 +148,22 @@ trait Transport
             {
                 throw $e;
             }
-            UnconfirmedOrder::record($serviceId, (string)$this->type, $this->isSandbox(), (string)$uri, (array)$postData);
+            UnconfirmedOrder::record($serviceId, (string)$this->type, $this->isSandbox(), (string)$uri, (array)$postData, $method);
 
             throw new UnconfirmedOrderException(UnconfirmedOrder::clientMessage(), $e->getHttpCode(), $e->getGatewayCode(), $e->getGatewayMessage(), $e);
         }
+
+        // a new order accepted (2xx) without its ID (or an invite order without its token) is paid but can not be
+        // followed: it is marked like an order without an answer, so nobody orders it a second time
+        $missing = UnconfirmedOrder::missingInAnswer($method, (string)$uri, $answer);
+        if($missing !== '')
+        {
+            UnconfirmedOrder::record($serviceId, (string)$this->type, $this->isSandbox(), (string)$uri, (array)$postData, $method, 'was accepted, but the answer did not name ' . $missing);
+
+            throw new UnconfirmedOrderException(UnconfirmedOrder::clientMessage(), 200, '', 'answer without ' . $missing);
+        }
+
+        return $answer;
     }
 
     protected function send($uri, $postData = [], $customMethod = false, $multilineResponse = false)
@@ -261,6 +273,16 @@ trait Transport
         }
 
         $response = json_decode($result, true);
+        // a bare JSON value (true, a number, a string): callers read the answer as an array - an accepted one carries
+        // nothing to read, a refused one is reported by its HTTP code
+        if($response !== null && !is_array($response))
+        {
+            if($isSuccess)
+            {
+                return [];
+            }
+            throw new GatewayException(self::readableError('', $httpCode), $httpCode);
+        }
         if($response === null)
         {
             // an error page of a proxy (502 / 504) is reported with its HTTP code, not as an unreadable answer

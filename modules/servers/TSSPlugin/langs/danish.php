@@ -252,6 +252,7 @@ $_LANG['renew_exists']                                                          
 $_LANG['renew_not_recurring'] = 'Denne tjeneste faktureres én gang og kan ikke fornyes her. Afgiv venligst en ny ordre.';
 $_LANG['sslConfigOrderFailedCancel'] = 'Abonnementet kunne ikke opsiges hos leverandøren. Prøv igen, eller kontakt support.';
 $_LANG['requestInProgress'] = 'En anden anmodning for denne tjeneste behandles. Vent et øjeblik, og prøv igen.';
+$_LANG['noPermissionForAction'] = 'Din brugerkonto må ikke udføre denne handling for denne tjeneste. Bed kontoens ejer om tilladelsen.';
 $_LANG['invalidValidationMethod'] = 'Den valgte valideringsmetode er ikke tilgængelig for dette certifikat.';
 $_LANG['renew_invoice_generated']                                                                                                = 'Fakturaen for fornyelsen er blevet oprettet.';
 $_LANG['Click here to view the invoice']                                                                                         = 'Klik her for at se fakturaen';
@@ -1025,6 +1026,7 @@ $_LANG['serverCA']['home']['acmeDomainsAdded'] = 'Domænerne er tilføjet.';
 $_LANG['serverCA']['home']['anErrorOccurred'] = 'Der opstod en fejl.';
 $_LANG['serverCA']['home']['codeGuardNoDashboardLink'] = 'Der blev ikke returneret et link til dashboardet.';
 $_LANG['clientText']['certificateNotAvailable'] = 'Certifikatet er ikke tilgængeligt: tjenesten er annulleret eller afsluttet.';
+$_LANG['clientText']['cancelByRequest'] = 'Denne tjeneste opsiges med en opsigelsesanmodning. Send den fra tjenestens side.';
 $_LANG['clientText']['reissueAfterIssue'] = 'Certifikatet kan genudstedes, når det er udstedt';
 $_LANG['clientText']['noFileValidation'] = 'Ordren bruger ikke filvalidering (HTTP/HTTPS)';
 $_LANG['clientText']['notIssuedYet'] = 'Certifikatet er endnu ikke udstedt';

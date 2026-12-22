@@ -70,7 +70,7 @@
             <span class="tss-step"><span class="tss-step__n">4</span> {$text->t('sslStepIssued')}</span>
         </div>
         <div class="tss-hero__foot">
-            {if $renewalNotice}<p class="tss-renewal-notice"><strong>{$renewalNotice|escape}</strong></p>{/if}
+            {if $renewalNotice}<p class="tss-renewal-notice"><strong>{$renewalNotice|escape:'html':'UTF-8':false}</strong></p>{/if}
             <p>{$text->t('sslConfigIntro')}</p>
         </div>
     </section>
@@ -83,12 +83,12 @@
         </h4>
         <div class="tss-grid tss-grid--flush">
             <dl class="tss-dl">
-                <dt>{$text->t('validation_page', 'RegistrationDate')}</dt><dd>{if $billing.registration}{$billing.registration}{else}-{/if}</dd>
-                <dt>{$text->t('validation_page', 'ReccuringAmount')}</dt><dd>{$billing.amount}</dd>
+                <dt>{$text->t('validation_page', 'RegistrationDate')}</dt><dd>{if $billing.registration}{$billing.registration|escape:'html':'UTF-8':false}{else}-{/if}</dd>
+                <dt>{$text->t('validation_page', 'ReccuringAmount')}</dt><dd>{$billing.amount|escape:'html':'UTF-8':false}</dd>
                 <dt>{$text->t('validation_page', 'PaymentMethod')}</dt><dd>{$billing.paymentMethod|escape}</dd>
             </dl>
             <dl class="tss-dl">
-                <dt>{$text->t('smimeNextDue')}</dt><dd>{if $billing.nextDue}{$billing.nextDue}{else}-{/if}</dd>
+                <dt>{$text->t('smimeNextDue')}</dt><dd>{if $billing.nextDue}{$billing.nextDue|escape:'html':'UTF-8':false}{else}-{/if}</dd>
                 <dt>{$text->t('validation_page', 'BillingCycle')}</dt><dd>{$billing.cycle|escape}</dd>
             </dl>
         </div>
@@ -507,7 +507,7 @@
 
     {if $agreement}
     <div class="tss-agreement" style="margin-top:25px;">
-        {if $agreement.text}<div style="margin-bottom:8px;">{$agreement.text}</div>{/if}
+        {if $agreement.text}<div style="margin-bottom:8px;">{$agreement.text nofilter}</div>{/if}
         <label style="font-weight:normal;">
             <input type="checkbox" id="tss_agreement" value="1">
             {$text->t('sslConfigAgreement')} {if $agreement.url}<a href="{$agreement.url|escape}" target="_blank" rel="noopener">{$agreement.name|escape}</a>{else}{$agreement.name|escape}{/if}
@@ -675,8 +675,8 @@
     // ---- Approver emails ----
     function loadApproverEmails(domain, $select, $wrap, emptyOptionText) {
         $wrap.show();
-        $select.html($('<option>').val('').text(lang.loading));
-        $.post(serviceUrl, { 'mod-action': 'getApproverEmails', 'domain': domain }, function (ret) {
+        $select.html($('<option>').val('').text(decodeEntities(lang.loading)));
+        $.post(serviceUrl, { 'mod-action': 'getApproverEmails', 'domain': domain, 'token': '{$csrfToken}' }, function (ret) {
             var emails = [];
             try {
                 var payload = parseResponse(ret);
@@ -693,7 +693,7 @@
                     $select.append($('<option>').val(email).text(email));
                 });
             } else {
-                $select.append($('<option>').val('').text(lang.firstSelect));
+                $select.append($('<option>').val('').text(decodeEntities(lang.firstSelect)));
             }
         });
     }

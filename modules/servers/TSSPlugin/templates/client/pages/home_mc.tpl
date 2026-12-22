@@ -3,23 +3,23 @@
 
     <div id="tss-mc-alerts">
         {if $flashSuccess}
-            <div class="alert alert-success" role="alert">{$flashSuccess}</div>
+            <div class="alert alert-success" role="alert">{$flashSuccess nofilter}</div>
         {/if}
         {if $flashError}
-            <div class="alert alert-danger" role="alert">{$flashError|escape}</div>
+            <div class="alert alert-danger" role="alert">{$flashError|escape:'html':'UTF-8':false}</div>
         {/if}
         {if $refreshError}
-            <div class="alert alert-warning" role="alert">{$text->t('smimeRefreshFailed')} {$refreshError|escape}</div>
+            <div class="alert alert-warning" role="alert">{$text->t('smimeRefreshFailed')} {$refreshError|escape:'html':'UTF-8':false}</div>
         {/if}
     </div>
 
-    <section class="tss-card tss-hero tss-hero--{$mcTone}">
+    <section class="tss-card tss-hero tss-hero--{$mcTone|escape}">
         <div class="tss-hero__head">
             <span class="tss-hero__icon">
                 <svg class="tss-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z"/><path d="m8.21 13.89-1.21 7.11 5-3 5 3-1.21-7.12"/></svg>
             </span>
             <div class="tss-hero__title">
-                {if $mcOrdered}<span class="tss-badge tss-badge--{$mcTone}">{$mcStatusText|escape}</span>{/if}
+                {if $mcOrdered}<span class="tss-badge tss-badge--{$mcTone|escape}">{$mcStatusText|escape:'html':'UTF-8':false}</span>{/if}
                 <h3>{$productName|escape}</h3>
             </div>
         </div>
@@ -107,11 +107,11 @@
         </h4>
         <div class="tss-mark">
             <div class="tss-mark__logo">
-                {if $mcLogo}<img src="{$mcLogo}" alt="{$text->t('mcLogoAlt')|escape}" width="140" height="140">{else}<span class="tss-note tss-note--plain">{$text->t('mcNoLogo')}</span>{/if}
+                {if $mcLogo}<img src="{$mcLogo|escape}" alt="{$text->t('mcLogoAlt')}" width="140" height="140">{else}<span class="tss-note tss-note--plain">{$text->t('mcNoLogo')}</span>{/if}
             </div>
             {if $mcMark}
             <dl class="tss-dl tss-mark__details">
-                {if $mcMark.typeLabel}<dt>{$text->t('mcMarkType')}</dt><dd>{$mcMark.typeLabel|escape}</dd>{/if}
+                {if $mcMark.typeLabel}<dt>{$text->t('mcMarkType')}</dt><dd>{$mcMark.typeLabel|escape:'html':'UTF-8':false}</dd>{/if}
                 {if $mcMark.registration.number}<dt>{$text->t('mcRegNumber')}</dt><dd class="tss-mono">{$mcMark.registration.number|escape}</dd>{/if}
                 {if $mcMark.registration.country}<dt>{$text->t('mcRegCountry')}</dt><dd>{$mcMark.registration.country|escape}</dd>{/if}
                 {if $mcMark.registration.state}<dt>{$text->t('mcRegState')}</dt><dd>{$mcMark.registration.state|escape}</dd>{/if}
@@ -126,7 +126,7 @@
         <div class="tss-form">
             <div class="tss-actions">
                 {if $mcLogo}
-                    <a class="tss-btn" href="{$mcLogo}" download="logo.svg">
+                    <a class="tss-btn" href="{$mcLogo|escape}" download="logo.svg">
                         <svg class="tss-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
                         {$text->t('mcDownloadLogo')}
                     </a>
@@ -160,7 +160,7 @@
             {if $mcOrg.duns}<dt>{$text->t('mcOrgDuns')}</dt><dd class="tss-mono">{$mcOrg.duns|escape}</dd>{/if}
             {/if}
             {foreach $mcContacts as $mcContact}
-            <dt>{$mcContact.label|escape}</dt>
+            <dt>{$mcContact.label|escape:'html':'UTF-8':false}</dt>
             <dd>{$mcContact.name|escape}{if $mcContact.title}, {$mcContact.title|escape}{/if}{if $mcContact.email}<br><a href="mailto:{$mcContact.email|escape}">{$mcContact.email|escape}</a>{/if}{if $mcContact.phone}<br>{$mcContact.phone|escape}{/if}</dd>
             {/foreach}
         </dl>
@@ -188,9 +188,9 @@
                 {$text->t('mcDetailsSection')}
             </h4>
             <dl class="tss-dl">
-                <dt>{$text->t('mcValidity')}</dt><dd>{if $mcValidFrom || $mcValidTill}{if $mcValidFrom}{$mcValidFrom}{else}-{/if} &ndash; {if $mcValidTill}{$mcValidTill}{else}-{/if}{elseif $mcTerm}{$mcTerm} {$text->t('mcMonths')}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                {if $mcSans || $mcSansWildcard}<dt>{$text->t('mcAdditionalDomains')}</dt><dd>{$mcSans}{if $mcSansWildcard} + {$mcSansWildcard} {$text->t('mcWildcard')}{/if}</dd>{/if}
-                <dt>{$text->t('smimeOrderedAt')}</dt><dd>{if $mcOrderedAt}{$mcOrderedAt}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('mcValidity')}</dt><dd>{if $mcValidFrom || $mcValidTill}{if $mcValidFrom}{$mcValidFrom|escape}{else}-{/if} &ndash; {if $mcValidTill}{$mcValidTill|escape}{else}-{/if}{elseif $mcTerm}{$mcTerm|escape} {$text->t('mcMonths')}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                {if $mcSans || $mcSansWildcard}<dt>{$text->t('mcAdditionalDomains')}</dt><dd>{$mcSans|escape}{if $mcSansWildcard} + {$mcSansWildcard|escape} {$text->t('mcWildcard')}{/if}</dd>{/if}
+                <dt>{$text->t('smimeOrderedAt')}</dt><dd>{if $mcOrderedAt}{$mcOrderedAt|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
                 <dt>{$text->t('validation_page', 'StoreAPIOrder')}</dt><dd class="tss-mono">{if $mcItemId}{$mcItemId|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
                 <dt>{$text->t('validation_page', 'VendorOrderID')}</dt><dd class="tss-mono">{if $mcVendorOrderId}{$mcVendorOrderId|escape}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
             </dl>
@@ -202,9 +202,9 @@
                 {$text->t('validation_page', 'cardBilling')}
             </h4>
             <dl class="tss-dl">
-                <dt>{$text->t('validation_page', 'RegistrationDate')}</dt><dd>{if $billing.registration}{$billing.registration}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('smimeNextDue')}</dt><dd>{if $billing.nextDue}{$billing.nextDue}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
-                <dt>{$text->t('validation_page', 'ReccuringAmount')}</dt><dd>{$billing.amount}</dd>
+                <dt>{$text->t('validation_page', 'RegistrationDate')}</dt><dd>{if $billing.registration}{$billing.registration|escape:'html':'UTF-8':false}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('smimeNextDue')}</dt><dd>{if $billing.nextDue}{$billing.nextDue|escape:'html':'UTF-8':false}{else}{$text->t('validation_page', 'NA')}{/if}</dd>
+                <dt>{$text->t('validation_page', 'ReccuringAmount')}</dt><dd>{$billing.amount|escape:'html':'UTF-8':false}</dd>
                 <dt>{$text->t('validation_page', 'BillingCycle')}</dt><dd>{$billing.cycle|escape}</dd>
             </dl>
         </section>
@@ -235,13 +235,13 @@
                 payload = {ldelim}result: 'error'{rdelim};
             }
             if (payload.result === 'error') {
-                alerts.html($('<div class="alert alert-danger" role="alert"></div>').text(payload.error || '{$text->t('smimeErrorOccurred')|escape:'javascript'}'));
+                alerts.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText(payload.error || '{$text->t('smimeErrorOccurred')|escape:'javascript'}')));
                 btn.prop('disabled', false);
                 return;
             }
             window.location.reload();
         }).fail(function () {
-            alerts.html($('<div class="alert alert-danger" role="alert"></div>').text('{$text->t('smimeErrorOccurred')|escape:'javascript'}'));
+            alerts.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText('{$text->t('smimeErrorOccurred')|escape:'javascript'}')));
             btn.prop('disabled', false);
         });
     }

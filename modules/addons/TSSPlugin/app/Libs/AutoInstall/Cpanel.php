@@ -209,12 +209,22 @@ class Cpanel
 
     protected function setSessionDetails($decodedResponse)
     {
-        $sessionUrl = $decodedResponse['data']['url'];
+        $sessionUrl = (string)$decodedResponse['data']['url'];
+        // the session URL comes from WHM's answer: a WHM reached over https never hands the session to plain http
+        if(!preg_match('~^https?://~i', $sessionUrl) || (!empty($this->service['ssl']) && stripos($sessionUrl, 'https://') !== 0))
+        {
+            throw new \Exception('cPanel session could not be created for ' . $this->service['hostname'] . ': WHM answered with an unexpected session address');
+        }
         if(!$this->cookieJar)
         {
             $this->cookieJar = tempnam(sys_get_temp_dir(), 'tss_cp');
         }
-        curl_setopt($this->ch, CURLOPT_HTTPHEADER, []);
+        // a new connection for the session: the WHM login (password or API token) stays on the WHM request only
+        $this->closeConnection();
+        $this->ch = curl_init();
+        curl_setopt($this->ch, CURLOPT_SSL_VERIFYPEER, $this->verifyTls());
+        curl_setopt($this->ch, CURLOPT_SSL_VERIFYHOST, $this->verifyTls() ? 2 : 0);
+        curl_setopt($this->ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($this->ch, CURLOPT_COOKIESESSION, true);
         curl_setopt($this->ch, CURLOPT_COOKIEJAR, $this->cookieJar);
         curl_setopt($this->ch, CURLOPT_COOKIEFILE, $this->cookieJar);
@@ -438,7 +448,15 @@ class Cpanel
         $service = (array)$service;
         $host    = (isset($service['hostname']) ? $service['hostname'] : '') . (isset($service['ipaddress']) ? $service['ipaddress'] : '') . (isset($service['port']) ? $service['port'] : '');
 
-        return Kernel::path('storage', 'cpanel_domains', md5(strtolower($host . '|' . $username)) . '.json');
+        // the folder is under the web root and nginx ignores its .htaccess: the name is keyed with this install's own
+        // secret (WHMCS's cc_encryption_hash), so it can not be worked out from the host and the user name
+        $secret = (string)($GLOBALS['cc_encryption_hash'] ?? '');
+        if($secret === '')
+        {
+            return '';
+        }
+
+        return Kernel::path('storage', 'cpanel_domains', hash_hmac('sha256', strtolower($host . '|' . $username), $secret) . '.json');
     }
 
     protected static function readCache($file)
@@ -453,6 +471,10 @@ class Cpanel
      */
     protected static function writeCache($file, array $grouped)
     {
+        if($file === '')
+        {
+            return;
+        }
         $dir = dirname($file);
         if(!is_dir($dir))
         {
@@ -681,8 +703,19 @@ class Cpanel
         return true;
     }
 
+    /** a file of the domain validation folder: [name].txt directly in .../.well-known/pki-validation/ */
+    public static function isValidationFile($dir, $file)
+    {
+        return (bool)preg_match('~/\.well-known/pki-validation/$~', (string)$dir) && strpos((string)$dir, '..') === false
+            && (bool)preg_match('/^[A-Za-z0-9_-]{1,128}\.txt$/', (string)$file);
+    }
+
     public function saveFile($username, $file, $dir, $content)
     {
+        if(!self::isValidationFile($dir, $file))
+        {
+            throw new \Exception('Refused to write ' . $file . ': only a validation file (name.txt) in .well-known/pki-validation is written');
+        }
         $this->initiateConnection($username);
 
         $requestLog = ['dir' => $dir, 'file' => $file, 'content' => $content];
@@ -707,7 +740,8 @@ class Cpanel
                 || stripos($error, 'already') !== false
                 || stripos($error, 'create') !== false;
 
-            if($isExistsError)
+            // only a validation file is removed, never another path the vendor's answer might name
+            if($isExistsError && self::isValidationFile($dir, $file))
             {
                 $this->exec("delete_files", "/execute/Fileman/", [
                     'files' => json_encode([$dir . $file]),

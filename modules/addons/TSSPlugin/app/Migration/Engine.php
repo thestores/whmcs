@@ -1014,6 +1014,7 @@ class Engine
                 AddonMigration::switchAddons($addonSummary);
             });
             Store::mergeSummary($runId, ['snapshot_max_order_id' => (int)Capsule::table('tblsslorders')->max('id')]);
+            Store::mergeSummary($runId, ['switched_at' => date('Y-m-d H:i:s')]);
             $this->log($runId, 'info', self::PHASE_SWITCH, 'Switched to the unified module', ['products' => count($products), 'orders' => count($doneOrderIds)]);
 
             // the legacy hooks come back for what stays on the legacy module; the deactivation below takes the addon's out
@@ -1132,7 +1133,8 @@ class Engine
     }
 
     /**
-     * Restores everything this run changed. Possible until the backups are deleted.
+     * Restores everything this run changed. Possible until the backups are deleted, or until this module sold or renewed
+     * something after a completed run (SalesSince).
      */
     public static function rollback(int $runId, string $by = 'admin'): array
     {
@@ -1157,6 +1159,13 @@ class Engine
         }
         try
         {
+            $sales = SalesSince::count($run);
+            if($sales['orders'] || $sales['renewals'])
+            {
+                throw new \RuntimeException('Migration #' . $runId . ' can no longer be rolled back: since then ' . $sales['orders'] . ' new order(s) and '
+                    . $sales['renewals'] . ' renewal(s) were made on this module, and the legacy module would not know them');
+            }
+
             return self::restore($runId, $run, $backup, $by);
         }
         finally
@@ -1298,7 +1307,24 @@ class Engine
             $dropped += self::deleteBackups((int)$run->id, 'cron');
         }
 
-        return ['backups_dropped' => $dropped, 'log_rows_purged' => Store::purgeOldLogs()];
+        // commands held during a run that ended (completed or rolled back) without running them again - PHP stopped
+        // between the end of the run and the replay
+        $replayed = ['done' => 0, 'failed' => 0];
+        $runs     = Capsule::table(Store::jobsTable())->where('kind', LegacyBlock::KIND_HELD)->whereIn('status', [Store::JOB_PENDING, LegacyBlock::HELD_RUNNING])
+            ->distinct()->pluck('migration_id')->all();
+        foreach($runs as $runId)
+        {
+            $status = Capsule::table(Store::runsTable())->where('id', (int)$runId)->value('status');
+            if(in_array($status, [Store::RUN_COMPLETED, Store::RUN_ROLLED_BACK], true))
+            {
+                foreach(LegacyBlock::replay((int)$runId) as $key => $count)
+                {
+                    $replayed[$key] += $count;
+                }
+            }
+        }
+
+        return ['backups_dropped' => $dropped, 'log_rows_purged' => Store::purgeOldLogs(), 'held_commands' => $replayed];
     }
 
     public static function log(int $runId, string $level, string $phase, string $message, array $context = [], int $serviceId = 0): void

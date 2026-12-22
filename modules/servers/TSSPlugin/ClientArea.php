@@ -14,6 +14,25 @@ use TSSPlugin\Server\app\Client\Home;
  */
 class ClientArea
 {
+    /**
+     * Actions a user of the client account (WHMCS 8 users / sub-accounts) may run only with that WHMCS permission:
+     * orders = new purchases and invoices, productsso = single sign-on, manageproducts = everything else that changes
+     * the service or acts at the vendor. Pages and calls that only show the service need no more than seeing it.
+     */
+    const PERMISSIONS = [
+        'buyMoreDomains' => 'orders', 'renew' => 'orders', 'renewOrder' => 'orders', 'upgradeConfigOptions' => 'orders',
+        'openCodeGuardDashboard' => 'productsso',
+        'cancel' => 'manageproducts', 'cancelSubscription' => 'manageproducts', 'cancelAisSubscription' => 'manageproducts',
+        'changeAisInstallMethod' => 'manageproducts', 'changeApprovalMethod' => 'manageproducts', 'confirmLei' => 'manageproducts',
+        'createAis' => 'manageproducts', 'createCodeGuard' => 'manageproducts', 'createCodeSigning' => 'manageproducts',
+        'createDocumentSigning' => 'manageproducts', 'createLei' => 'manageproducts', 'createMarkCertificate' => 'manageproducts',
+        'createPci' => 'manageproducts', 'createSmime' => 'manageproducts', 'createSubscription' => 'manageproducts',
+        'generateCSR' => 'manageproducts', 'installCertificate' => 'manageproducts', 'reissueSSL' => 'manageproducts',
+        'removeDomain' => 'manageproducts', 'resendValidationEmail' => 'manageproducts', 'revalidate' => 'manageproducts',
+        'sendCertificate' => 'manageproducts', 'stopAisAutoRenewal' => 'manageproducts', 'stopAutoRenewal' => 'manageproducts',
+        'submitSslConfiguration' => 'manageproducts', 'updateCodeGuardContact' => 'manageproducts',
+    ];
+
     /** text group the page templates start in ($_LANG['serverCA']['home'] of langs/*.php) */
     const TEXT_BASE = ['serverCA', 'home'];
 
@@ -69,7 +88,7 @@ class ClientArea
         catch(\Throwable $e)
         {
             $content['result'] = 'error';
-            $content['error']  = ($e->getMessage() !== '' ? $e->getMessage() : Text::get('generalError')) . self::reference($e);
+            $content['error']  = (self::forClient($e) ? $e->getMessage() : Text::get('generalError')) . self::reference($e);
         }
 
         return json_encode($content, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
@@ -102,11 +121,72 @@ class ClientArea
         {
             throw new \RuntimeException('Unknown action');
         }
+        $permission = self::PERMISSIONS[preg_replace('/(HTML|JSON)$/', '', $method)] ?? null;
+        if($permission !== null && !self::userMay($permission, (int)($params['userid'] ?? 0)))
+        {
+            throw new \RuntimeException(Text::get('noPermissionForAction'));
+        }
         $input['params'] = $params;
         // the service WHMCS checked the owner of, never the request's own "id"
         $input['id']     = (int)$params['serviceid'];
 
         return (new Home())->{$method}($input);
+    }
+
+    /**
+     * Whether the logged-in user has the WHMCS permission on the client account (the account owner has all of them).
+     * Read from the user's own link to the account: \WHMCS\User\Client::hasPermission() exists but only throws "not
+     * implemented" (WHMCS 9.1). WHMCS before 8 has no users: its client login is the owner.
+     */
+    protected static function userMay(string $permission, int $clientId): bool
+    {
+        if(!class_exists(\WHMCS\Authentication\CurrentUser::class))
+        {
+            return true;
+        }
+        $current = new \WHMCS\Authentication\CurrentUser();
+        $user    = $current->user();
+        if(!$user)
+        {
+            // an administrator working in the client area ("Login as Owner"), nobody else gets here without a user
+            return (bool)$current->isMasqueradingAdmin();
+        }
+
+        return self::userHasPermission($user, $permission, $clientId);
+    }
+
+    /** @param object $user a \WHMCS\User\User */
+    protected static function userHasPermission($user, string $permission, int $clientId): bool
+    {
+        $client = $user->clients()->where('tblclients.id', $clientId)->first();
+
+        return $client !== null && (bool)$client->pivot->getPermissions()->hasPermission($permission);
+    }
+
+    /**
+     * Whether an error's text is meant for the client: the module's messages are; a database error or a PHP error
+     * (its SQL, file paths, class names) is logged and the client gets the general error
+     */
+    protected static function forClient(\Throwable $e): bool
+    {
+        if($e->getMessage() === '')
+        {
+            return false;
+        }
+        if($e instanceof \Error || $e instanceof \PDOException || $e instanceof \Illuminate\Database\QueryException)
+        {
+            try
+            {
+                \TSSPlugin\App\Libs\Logs\Logger::error('Client area error: ' . $e->getMessage(), \TSSPlugin\App\Libs\Support\LogContext::exception($e));
+            }
+            catch(\Throwable $ignored)
+            {
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     /** " Reference: <token>" of an error the module logged, so support can find it */

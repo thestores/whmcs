@@ -91,6 +91,7 @@ trait SslStatusPages
         $orderDetails = CertificateService::refreshIfIncomplete($input['id'], (array)Request::getOrder($input['id']));
         $order        = $orderDetails['orderData'];
         $vars['serviceOpen']         = CertificateService::serviceOpen((int)$input['id']);
+        $vars['cancelButton']        = \TSSPlugin\App\Libs\Certificates\ClientCancellation::button((int)$input['id']);
         // renewal / reissue in progress: the certificate issued before stays valid and downloadable
         $previous                    = $vars['serviceOpen'] ? CertificateService::previousCertificate((int)$input['id']) : [];
         $vars['previousValidTill']   = $previous ? date('F j, Y', strtotime($previous['orderFiles']['validity']['end'])) : '';
@@ -212,7 +213,7 @@ trait SslStatusPages
         }
         if(isset($_SESSION['mod-error']))
         {
-            $vars['error'] = htmlspecialchars($_SESSION['mod-error']);
+            $vars['error'] = $_SESSION['mod-error'];
             unset($_SESSION['mod-error']);
         }
 
@@ -461,6 +462,8 @@ trait SslStatusPages
             isset($itemOrder['subscription']['begin']) ? $itemOrder['subscription']['begin'] : '',
             isset($itemOrder['subscription']['end']) ? $itemOrder['subscription']['end'] : ''
         ) : null;
+
+        $vars['cancelButton'] = \TSSPlugin\App\Libs\Certificates\ClientCancellation::button((int)$params['service']->id);
 
         return ['tpl' => 'certificate_active', 'vars' => $vars];
     }

@@ -16,7 +16,7 @@
     </section>
 
     <div id="tss-cs-alerts">
-        {if $csError}<div class="alert alert-danger" role="alert">{$csError}</div>{/if}
+        {if $csError}<div class="alert alert-danger" role="alert">{$csError|escape:'html':'UTF-8':false}</div>{/if}
     </div>
 
     {if !$csError}
@@ -30,7 +30,7 @@
             </h4>
             <div class="tss-form">
                 {if $csFixedMethod}
-                    <p class="tss-note tss-note--plain">{$text->t('csDeliveryChosen')} <strong>{$csFixedLabel}{if $csShippingLabel} ({$csShippingLabel|escape}){/if}</strong></p>
+                    <p class="tss-note tss-note--plain">{$text->t('csDeliveryChosen')} <strong>{$csFixedLabel nofilter}{if $csShippingLabel} ({$csShippingLabel|escape}){/if}</strong></p>
                     <input type="hidden" name="cs_method" value="{$csFixedMethod|escape:'htmlall'}">
                 {else}
                     {if $csRenewal}<p class="tss-note tss-note--plain">{$text->t('csRenewalInfo')}</p>{/if}
@@ -39,7 +39,7 @@
                         {foreach from=$csMethods key=method item=label name=methods}
                             <label class="tss-check">
                                 <input type="radio" name="cs_method" value="{$method|escape:'htmlall'}" required{if ($csPreviousMethod && $method == $csPreviousMethod) || (!$csPreviousMethod && $smarty.foreach.methods.first)} checked{/if}>
-                                <span>{$label}</span>
+                                <span>{$label nofilter}</span>
                             </label>
                         {/foreach}
                     </div>
@@ -166,7 +166,7 @@
         {if $agreement}
             <section class="tss-card">
                 <div class="tss-form tss-agreement">
-                    {if $agreement.text}<p class="tss-note tss-note--plain">{$agreement.text}</p>{/if}
+                    {if $agreement.text}<p class="tss-note tss-note--plain">{$agreement.text nofilter}</p>{/if}
                     <label class="tss-check">
                         <input type="checkbox" name="agreement" value="1" required>
                         <span>{$text->t('sslConfigAgreement')} {if $agreement.url}<a href="{$agreement.url|escape}" target="_blank" rel="noopener">{$agreement.name|escape}</a>{else}{$agreement.name|escape}{/if}</span>
@@ -233,14 +233,14 @@
         data.push({ldelim}name: 'token', value: '{$csrfToken}'{rdelim});
 
         function fail(message) {
-            alerts.html($('<div class="alert alert-danger" role="alert"></div>').html(message));
+            alerts.html($('<div class="alert alert-danger" role="alert"></div>').text($.alertText(message)));
             btn.prop('disabled', false);
             label.text(text);
             window.scrollTo(0, alerts.offset().top - 90);
         }
 
         btn.prop('disabled', true);
-        label.text('{$text->t('smimeOrdering')|escape:'javascript'}');
+        label.html('{$text->t('smimeOrdering')|escape:'javascript'}');
 
         $.post('clientarea.php?action=productdetails&id={$serviceid}&json=1', $.param(data), function (ret) {
             var payload;
@@ -254,7 +254,7 @@
                 fail(payload.error || '{$text->t('smimeErrorOccurred')|escape:'javascript'}');
                 return;
             }
-            alerts.html($('<div class="alert alert-success" role="alert"></div>').text((payload.data && payload.data.message) || '{$text->t('csOrderedSuccessfully')|escape:'javascript'}'));
+            alerts.html($('<div class="alert alert-success" role="alert"></div>').text($.alertText((payload.data && payload.data.message) || '{$text->t('csOrderedSuccessfully')|escape:'javascript'}')));
             window.setTimeout(function () {
                 window.location.href = 'clientarea.php?action=productdetails&id={$serviceid}';
             }, 1200);

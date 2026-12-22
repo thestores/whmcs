@@ -35,7 +35,7 @@
 
         {if $enable_csr}
 
-        let countries = {$countries};
+        let countries = {$countries nofilter};
         let countryOptions = '';
         for (let country_code in countries) {
             countryOptions += '<option value="' + country_code + '">'+ countries[country_code]['name'] + '</option>'
@@ -154,7 +154,8 @@
                     organization: O,
                     unit_name: UN,
                     common_name: CN,
-                    email_address: EA
+                    email_address: EA,
+                    token: (typeof csrfToken !== 'undefined' ? csrfToken : '{$csrfToken}')
                 },
                 beforeSend: function () {
                     $('#generateCSRFunc').html('{$text->t('stepone_modal', 'loading')}');
@@ -291,15 +292,15 @@
                         '</div>'+
                         '<div class="form-group">'+
                               '<label class="control-label" for="ST">{$text->t('stepone_modal', 'state')}</label>'+
-                              '<input {if $use_profile_data}value="{$client.state}"{/if} class="form-control generateCsrInput" id="stateOrProvinceName" placeholder="{$text->t('stepone_modal', 'state_p')}" name="ST" type="text">'+
+                              '<input {if $use_profile_data}value="{$client.state|escape:'html':'UTF-8':false|escape:'javascript'}"{/if} class="form-control generateCsrInput" id="stateOrProvinceName" placeholder="{$text->t('stepone_modal', 'state_p')}" name="ST" type="text">'+
                         '</div>'+
                         '<div class="form-group">'+
                             '<label class="control-label" for="L">{$text->t('stepone_modal', 'locality')}</label>'+
-                            '<input {if $use_profile_data}value="{$client.city}"{/if} class="form-control generateCsrInput" value="" id="localityName" placeholder="{$text->t('stepone_modal', 'locality_p')}" name="L" value="" type="text">'+
+                            '<input {if $use_profile_data}value="{$client.city|escape:'html':'UTF-8':false|escape:'javascript'}"{/if} class="form-control generateCsrInput" value="" id="localityName" placeholder="{$text->t('stepone_modal', 'locality_p')}" name="L" value="" type="text">'+
                         '</div>'+
                         '<div class="form-group">'+
                             '<label class="control-label" for="O">{$text->t('stepone_modal', 'organization')}</label>'+
-                            '<input {if $use_profile_data}value="{$client.companyname}"{/if} class="form-control generateCsrInput" id="organizationName" placeholder="{$text->t('stepone_modal', 'organization_p')}" name="O" value="" type="text">'+
+                            '<input {if $use_profile_data}value="{$client.companyname|escape:'html':'UTF-8':false|escape:'javascript'}"{/if} class="form-control generateCsrInput" id="organizationName" placeholder="{$text->t('stepone_modal', 'organization_p')}" name="O" value="" type="text">'+
                         '</div>'+
                         '<div class="form-group">'+
                             '<label class="control-label" for="OU">{$text->t('stepone_modal', 'org_unit')}</label>'+
@@ -307,11 +308,11 @@
                         '</div>'+
                         '<div class="form-group">'+
                             '<label class="control-label" for="CN">{$text->t('stepone_modal', 'common_name')}</label>'+
-                            '<input {if $use_profile_data}value="{$domain}"{/if} class="form-control generateCsrInput" autocomplete="off" id="commonName" placeholder="{$text->t('stepone_modal', 'common_name_p')}" name="CN" value="" type="text">'+
+                            '<input {if $use_profile_data}value="{$domain|escape|escape:'javascript'}"{/if} class="form-control generateCsrInput" autocomplete="off" id="commonName" placeholder="{$text->t('stepone_modal', 'common_name_p')}" name="CN" value="" type="text">'+
                         '</div>'+
                         '<div class="form-group">'+
                             '<label class="control-label" for="EA">{$text->t('stepone_modal', 'email')}</label>'+
-                            '<input {if $use_profile_data}value="{$client.email}"{/if} class="form-control generateCsrInput" id="emailAddress" placeholder="{$text->t('stepone_modal', 'email_p')}" name="EA" value="" type="text">'+
+                            '<input {if $use_profile_data}value="{$client.email|escape:'html':'UTF-8':false|escape:'javascript'}"{/if} class="form-control generateCsrInput" id="emailAddress" placeholder="{$text->t('stepone_modal', 'email_p')}" name="EA" value="" type="text">'+
                         '</div>'+
                     '</div>'+
                     '<div class="modal-footer">'+
@@ -324,13 +325,13 @@
 
             {if $default_csr_country}
 
-            $('#countryName').val('{$default_csr_country}');
+            $('#countryName').val('{$default_csr_country|escape:'javascript'}');
 
             {/if}
 
             {if $use_profile_data}
 
-            $('#countryName').val('{$client.country}');
+            $('#countryName').val('{$client.country|escape:'javascript'}');
 
             {/if}
 
@@ -339,7 +340,7 @@
         $('input[name="fields[js_custom]"]').hide();
         $('textarea[name="fields[sans_domains]"]').addClass("form-control");
         $('textarea[name="fields[wildcard_san]"]').addClass("form-control");
-        $("#inputCsr").parents(".card-body").find(".alert-info").text("{$text->t('csr_details', 'description')}");
+        $("#inputCsr").parents(".card-body").find(".alert-info").html("{$text->t('csr_details', 'description')}");
         {if !$ask_webserver}
         $("#inputServerType").parent(".form-group").hide();
         $("#inputServerType").val("1000");

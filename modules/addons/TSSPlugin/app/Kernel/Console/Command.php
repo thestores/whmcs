@@ -67,7 +67,7 @@ abstract class Command extends \Symfony\Component\Console\Command\Command
             {
                 AddonModuleRepository::$forceRun = true;
             }
-            $lock = $this->name ? 'tss_cron_' . $this->name : null;
+            $lock = $this->name ? \TSSPlugin\App\Libs\Support\DbLock::name('tss_cron_' . $this->name) : null;
             if($lock && !$this->acquireLock($lock))
             {
                 $io->warning('The job ' . $this->name . ' is already running, skipped.');
@@ -90,7 +90,7 @@ abstract class Command extends \Symfony\Component\Console\Command\Command
                 }
             }
         }
-        catch(\Exception $e)
+        catch(\Throwable $e)
         {
             $io->error($e->getMessage());
 

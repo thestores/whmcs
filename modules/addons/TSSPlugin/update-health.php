@@ -2,7 +2,9 @@
 
 /**
  * Health check of the module updater (App\Libs\Update\Health). Called only by the updater itself, with a one-time
- * token whose hash it left in modules/.<folder>-update/health.json; without a valid token it answers nothing.
+ * token whose hash it left in modules/.<folder>-update/health-<hash>.json (one file per check, so two checks never
+ * replace each other's token; health.json of an earlier updater is read too); without a valid token it answers
+ * nothing.
  * Loading WHMCS here loads every active addon's hooks.php - the new version of this module included - so code that
  * fails on this server fails here, before an update is kept.
  *
@@ -13,8 +15,15 @@
 
 // from the command line (App\Libs\Update\Health::callCli) the token comes in the environment
 $token = PHP_SAPI === 'cli' ? (string)getenv('TSS_HEALTH_TOKEN') : (isset($_GET['token']) ? (string)$_GET['token'] : '');
-$file  = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . '.' . strtolower(basename(__DIR__)) . '-update' . DIRECTORY_SEPARATOR . 'health.json';
-$stored = preg_match('/^[0-9a-f]{64}$/', $token) ? json_decode((string)@file_get_contents($file), true) : null;
+$work   = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . '.' . strtolower(basename(__DIR__)) . '-update' . DIRECTORY_SEPARATOR;
+$file   = '';
+$stored = null;
+if(preg_match('/^[0-9a-f]{64}$/', $token))
+{
+    // the running update may still be the previous version's updater, which writes health.json
+    $file   = is_file($work . 'health-' . hash('sha256', $token) . '.json') ? $work . 'health-' . hash('sha256', $token) . '.json' : $work . 'health.json';
+    $stored = json_decode((string)@file_get_contents($file), true);
+}
 if(!is_array($stored) || (int)($stored['expires'] ?? 0) < time() || !hash_equals((string)($stored['hash'] ?? ''), hash('sha256', $token)))
 {
     http_response_code(404);
@@ -32,7 +41,8 @@ if(($stored['mode'] ?? '') === 'reset')
     exit;
 }
 
-$answer = ['ok' => false];
+$answer  = ['ok' => false];
+$upgrade = ''; // ID of the upgrade this request began (App\Libs\Update\Health::begin)
 try
 {
     require_once dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'init.php';
@@ -79,9 +89,22 @@ try
         // the new version stored - so it is not run again on the next admin page (running it twice is harmless too)
         require_once __DIR__ . DIRECTORY_SEPARATOR . 'TSSPlugin.php';
         $from = (string)($stored['from'] ?? '');
+        // the updater follows the upgrade in the database: it goes on when nobody waits for the answer any more
+        @ignore_user_abort(true);
+        @set_time_limit(0);
+        if(!empty($stored['id'])) // an earlier updater sends none
+        {
+            \TSSPlugin\App\Libs\Update\Health::begin((string)$stored['id']);
+            $upgrade = (string)$stored['id'];
+        }
         if($from !== '' && function_exists('TSSPlugin_upgrade'))
         {
-            TSSPlugin_upgrade(['version' => $from]);
+            // a failed database change fails the check: the update is undone instead of kept with half a schema
+            $upgraded = TSSPlugin_upgrade(['version' => $from]);
+            if(is_array($upgraded) && ($upgraded['status'] ?? '') !== 'success')
+            {
+                throw new \RuntimeException('the database upgrade failed: ' . (string)($upgraded['description'] ?? 'no reason given'));
+            }
         }
         \WHMCS\Database\Capsule::table('tbladdonmodules')->where('module', 'TSSPlugin')->where('setting', 'version')->update(['value' => $version]);
     }
@@ -92,6 +115,11 @@ try
 catch(\Throwable $e)
 {
     $answer = ['ok' => false, 'error' => get_class($e) . ': ' . $e->getMessage()];
+}
+if($upgrade !== '')
+{
+    $answer['started'] = true;
+    \TSSPlugin\App\Libs\Update\Health::finish($upgrade, $answer);
 }
 
 echo json_encode($answer);

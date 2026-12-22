@@ -177,6 +177,7 @@ trait AcmeActions
         // the page shows the end date instead of the Cancel button
         $vars['endsAtPeriodEnd']        = $this->endsAtPeriodEnd($serviceId, $subscription);
         $vars['endsAtPeriodEndNote']    = $vars['endsAtPeriodEnd'] ? str_replace(':date:', \TSSPlugin\App\Libs\Subscriptions\SubscriptionState::periodEndText($subscription), Text::get('serverCA', 'home', 'acmeEndsAtPeriodEnd')) : '';
+        $vars['cancelButton']           = \TSSPlugin\App\Libs\Certificates\ClientCancellation::button((int)$serviceId);
         // the EAB keys work only once the ACME account is active; a renewal the vendor could not charge stops new certificates
         $vars['acmeKeysUsable']         = \TSSPlugin\App\Libs\Subscriptions\SubscriptionState::keysUsable($subscription);
         $vars['renewalUnpaid']          = \TSSPlugin\App\Libs\Subscriptions\SubscriptionState::renewalUnpaid($subscription);
@@ -761,6 +762,7 @@ trait AcmeActions
     {
         $this->requireCsrfToken();
         $this->requireProduct(AcmeHelpers::isAcmeWhmcsProduct((int)$input['params']['packageid']));
+        \TSSPlugin\App\Libs\Certificates\ClientCancellation::requireAtOnce();
         // one cancellation at a time: two at once would both credit the refund
         $this->requireServiceLock((int)$input['id']);
         $serviceId    = (int)$input['id'];
@@ -856,6 +858,8 @@ trait AcmeActions
 
     public function checkCertificateDetailsJSON($input, $vars = [])
     {
+        $this->requireCsrfToken();
+        $this->requireProduct(AcmeHelpers::isAcmeWhmcsProduct((int)$input['params']['packageid']));
         $serviceId = (int)$input['id'];
 
         AcmeHelpers::refreshAcmeCertificateDetails($serviceId);
