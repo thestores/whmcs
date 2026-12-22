@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/thestores/whmcs/releases/download/v2.13.0/TheSSLStore_Plugin_2.13.0.zip"><b>Download 2.13.0</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/thestores/whmcs/releases/download/v2.15.1/TheSSLStore_Plugin_2.15.1.zip"><b>Download 2.15.1</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/thestores/whmcs/wiki/Quick-Start">Quick Start</a> &nbsp;·&nbsp;
   <a href="https://github.com/thestores/whmcs/wiki">Documentation</a> &nbsp;·&nbsp;
   <a href="https://github.com/thestores/whmcs/releases">Releases</a> &nbsp;·&nbsp;
@@ -32,7 +32,7 @@ One partner account gives you the catalogue of the major certificate authorities
 ### Get started in minutes
 - **Setup wizard**: checks your server, connects your TheSSLStore account and imports your first products with prices, step by step.
 - **Sandbox mode**: rehearse the whole flow with your sandbox partner code before you go live.
-- **One-click migration** from the legacy TheSSLStore module (thesslstorefullv2): products, orders, subscriptions, AutoInstall certificates and settings move over with backups, and can be rolled back for 14 days.
+- **One-click migration** from the legacy TheSSLStore module (thesslstorefullv2): products, orders, subscriptions, AutoInstall certificates and settings move over with backups, and can be rolled back for 14 days, until the first new order or renewal.
 - **Import existing orders** placed directly at TheSSLStore, so they are managed from WHMCS too.
 
 ### Prices that protect your margin
@@ -70,7 +70,7 @@ One partner account gives you the catalogue of the major certificate authorities
 
 1. **Have a TheSSLStore partner account.** [Become a partner](https://www.thesslstore.com) if you don't have one yet.
 2. **Get your API credentials.** You need the **Partner Code** and **Auth Token** from the API settings of your TheSSLStore partner area, and the sandbox pair if you want to test first ([Settings: API](https://github.com/thestores/whmcs/wiki/Settings-API)).
-3. **Download and install.** Get the [latest ZIP](https://github.com/thestores/whmcs/releases/download/v2.13.0/TheSSLStore_Plugin_2.13.0.zip), upload the `modules` folder to your WHMCS root and activate **TheSSLStore Plugin** under *System Settings > Addon Modules* ([Installation](https://github.com/thestores/whmcs/wiki/Installation)).
+3. **Download and install.** Get the [latest ZIP](https://github.com/thestores/whmcs/releases/download/v2.15.1/TheSSLStore_Plugin_2.15.1.zip), upload the `modules` folder to your WHMCS root and activate **TheSSLStore Plugin** under *System Settings > Addon Modules* ([Installation](https://github.com/thestores/whmcs/wiki/Installation)).
 4. **Follow the setup wizard.** It connects your account and imports products. Then add the [cron line](https://github.com/thestores/whmcs/wiki/CRON-Jobs) and place one test order in the sandbox ([Quick Start](https://github.com/thestores/whmcs/wiki/Quick-Start)).
 
 ## Documentation
