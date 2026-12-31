@@ -1800,6 +1800,7 @@ $_LANG['admin.kernel.browse'] = 'Durchsuchen';
 $_LANG['admin.import.choose_file'] = 'Wählen Sie eine CSV-Datei aus.';
 $_LANG['admin.import.fill_required'] = 'Geben Sie die Bestell-ID ein und wählen Sie den Kunden und die Zahlungsmethode.';
 $_LANG['admin.import.api_not_configured'] = 'Die API ist noch nicht verbunden. Schließen Sie zuerst die Einrichtung des Moduls ab.';
+$_LANG['admin.import.order_not_found'] = 'In Ihrem Konto beim Anbieter wurde keine Bestellung und kein Zertifikat mit dieser ID gefunden. Prüfen Sie die ID und versuchen Sie es erneut.';
 $_LANG['admin.kernel.submit'] = 'Speichern';
 $_LANG['admin.kernel.selected'] = 'Einträge ausgewählt';
 $_LANG['admin.products.not_imported'] = 'Dieses Produkt ist noch nicht importiert.';

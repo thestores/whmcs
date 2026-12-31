@@ -5,6 +5,7 @@ namespace TSSPlugin\App\Libs\Gateway\Endpoints;
 use TSSPlugin\App\Libs\Certificates\FreeName;
 use TSSPlugin\App\Libs\ProductLines\LeiService;
 use TSSPlugin\App\Libs\ProductLines\PciService;
+use TSSPlugin\App\Libs\Gateway\GatewayException;
 use TSSPlugin\App\Libs\Gateway\SSLTrustCenterApi;
 use TSSPlugin\App\Models\Request;
 
@@ -236,15 +237,37 @@ trait TlsOrders
 
     /**
      * The /orders/export endpoint is disabled in API v2 - the details are fetched one by one
-     * (Get certificate details). Returned array is keyed by the given ID.
+     * (Get certificate details). Returned array is keyed by the given ID; an ID that is neither a certificate (item)
+     * ID nor an order ID of the account gets an empty array.
+     * The certificate path wants the item ID, while GoGetSSL shows its clients the order ID ("API Order ID"): when the
+     * ID is not a certificate, the order is looked up in the certificate list (read once per call).
      */
     public function exportOrder($orderIds)
     {
-        $return = [];
+        $return   = [];
+        $itemIds  = null;
+        $basePath = '/certificates/' . rawurlencode((string)$this->category) . '/';
 
         foreach($orderIds as $orderId)
         {
-            $orderData = $this->call('/certificates/' . rawurlencode((string)$this->category) . '/' . (int)$orderId);
+            try
+            {
+                $orderData = $this->call($basePath . (int)$orderId);
+            }
+            catch(GatewayException $e)
+            {
+                if($e->getHttpCode() !== 404)
+                {
+                    throw $e;
+                }
+                $itemIds = $itemIds ?? $this->itemIdsOfOrders();
+                if(empty($itemIds[(int)$orderId]))
+                {
+                    $return[$orderId] = [];
+                    continue;
+                }
+                $orderData = $this->call($basePath . $itemIds[(int)$orderId]);
+            }
 
             if(empty($orderData['order']['id']))
             {
@@ -255,6 +278,40 @@ trait TlsOrders
         }
 
         return $return;
+    }
+
+    /**
+     * Order ID => certificate (item) ID of the first item, from GET /certificates/{category} (the whole list: the
+     * gateway has no paging and ignores an order_id filter). Empty when the vendor has no list (TheSSLStore answers
+     * 404 - its order ID is the item ID anyway).
+     *
+     * @return int[]
+     */
+    protected function itemIdsOfOrders(): array
+    {
+        try
+        {
+            $list = $this->call('/certificates/' . rawurlencode((string)$this->category));
+        }
+        catch(GatewayException $e)
+        {
+            if($e->getHttpCode() === 404)
+            {
+                return [];
+            }
+            throw $e;
+        }
+
+        $itemIds = [];
+        foreach((array)$list as $entry)
+        {
+            if(!empty($entry['order']['id']) && !empty($entry['items'][0]['id']))
+            {
+                $itemIds[(int)$entry['order']['id']] = (int)$entry['items'][0]['id'];
+            }
+        }
+
+        return $itemIds;
     }
 
     public function getCertificateFiles($id)

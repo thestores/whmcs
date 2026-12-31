@@ -63,7 +63,8 @@ class OrderImport
     /**
      * @param array[] $localOrdersData remote order ID => [remoteOrderId, clientId, payMethod, serviceId]
      * @return int orders that could not be imported (the reasons are in the module log)
-     * @throws \Exception when the vendor API is not configured or does not answer
+     * @throws \Exception when the vendor API is not configured or does not answer, 'orderNotFound' when the only
+     *                    order to import is not in the account (neither its order ID nor its certificate ID)
      */
     public static function run(array $localOrdersData, bool $generateInvoice, string $vendor = ''): int
     {
@@ -112,10 +113,15 @@ class OrderImport
                 continue;
             }
 
-            $remoteOrderData = $remoteOrdersData[$remoteOrderId];
+            $remoteOrderData = $remoteOrdersData[$remoteOrderId] ?? [];
 
             if(empty($remoteOrderData) || empty($remoteOrderData['items'][0]['id']))
             {
+                // a single order is answered on the page; CSV rows are logged, the other rows are still imported
+                if(count($localOrdersData) === 1)
+                {
+                    throw new \Exception('orderNotFound');
+                }
                 Logger::error('invalidOrderId', $localOrderData);
                 $errorsCount++;
                 continue;

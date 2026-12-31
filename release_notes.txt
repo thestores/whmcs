@@ -1,3 +1,12 @@
+2.15.2 (2026-12-31)
+Fixes
+- Import: an order can be imported by the order ID shown in your GoGetSSL
+  account (API Order ID). Until now the import accepted only the
+  certificate ID and answered "Certificate not found." for every order ID.
+- Import: a single order that is not in your account gets a clear message.
+  In a CSV import, rows that are not found are written to the module log and
+  the other rows are still imported.
+
 2.15.1 (2026-12-22)
 Fixes
 - Module updates: rolling back to a version before 2.15.0 works again. In

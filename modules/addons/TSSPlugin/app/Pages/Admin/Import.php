@@ -63,8 +63,9 @@ class Import extends Page
             }
             catch(\Throwable $e)
             {
-                // the library names two of its errors by a key
-                throw new \RuntimeException($e->getMessage() === 'apiNotConfigured' ? $this->t('api_not_configured') : $e->getMessage());
+                // the library names some of its errors by a key
+                $keys = ['apiNotConfigured' => 'api_not_configured', 'orderNotFound' => 'order_not_found'];
+                throw new \RuntimeException(isset($keys[$e->getMessage()]) ? $this->t($keys[$e->getMessage()]) : $e->getMessage());
             }
             if($failed)
             {

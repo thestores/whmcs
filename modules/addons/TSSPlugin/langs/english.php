@@ -1809,6 +1809,7 @@ $_LANG['admin.kernel.browse'] = 'Browse';
 $_LANG['admin.import.choose_file'] = 'Choose a CSV file.';
 $_LANG['admin.import.fill_required'] = 'Enter the order ID and choose the client and the payment method.';
 $_LANG['admin.import.api_not_configured'] = 'The API is not connected yet. Finish the module setup first.';
+$_LANG['admin.import.order_not_found'] = 'No order or certificate with this ID was found in your account at the provider. Check the ID and try again.';
 $_LANG['admin.kernel.submit'] = 'Submit';
 $_LANG['admin.kernel.selected'] = 'Items Selected';
 $_LANG['admin.products.not_imported'] = 'This product is not imported yet.';
